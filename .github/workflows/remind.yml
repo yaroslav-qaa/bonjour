@@ -1,0 +1,40 @@
+# Daily push reminders for the Bonjour app.
+# Times are UTC: 08:00 and 17:00 UTC = 10:00 and 19:00 in Kyiv in winter (11:00 and 20:00 in summer).
+# Needs two repository secrets: VAPID_PRIVATE_KEY and PUSH_SUBSCRIPTION (copied from the app on the phone).
+name: Reminders
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pywebpush==2.0.3
+      - name: Send reminder
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
+        run: python .github/scripts/remind.py
+      # GitHub pauses scheduled workflows in repositories with no commits for 60 days.
+      # A tiny monthly commit keeps the reminders running.
+      - name: Keep the schedule alive
+        if: github.event.schedule == '0 17 * * *'
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u +%F > .github/keepalive
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive
+            git commit -m "Keep reminders schedule alive" && git push || true
+          fi

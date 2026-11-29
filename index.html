@@ -136,6 +136,33 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 .stat.link span { color: var(--accent); font-weight: 600; }
 .stat.link:active { border-color: var(--accent); }
 
+/* Daily goal */
+.goal-line { display: block; width: 100%; border: 0; background: none; padding: 6px 0 0; text-align: left; font-size: 13px; color: var(--muted); cursor: pointer; font-variant-numeric: tabular-nums; }
+.goal-line b { color: var(--ink); }
+.goal-line.met b { color: var(--accent); }
+.today { display: flex; align-items: center; gap: 18px; background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; margin: 8px 0 10px; }
+.ring { --p: 0; width: 104px; height: 104px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--chip) 0); }
+.ring > div { width: 80px; height: 80px; border-radius: 50%; background: var(--surface); display: grid; place-content: center; text-align: center; }
+.ring b { font-size: 28px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ring span { font-size: 12px; color: var(--muted); }
+.today-text b { display: block; font-size: 17px; margin-bottom: 4px; }
+.today-text span { font-size: 14px; color: var(--muted); }
+.chart { position: relative; display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; align-items: end; height: 130px;
+  background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 10px 24px; }
+.chart .col { position: relative; height: 100%; display: flex; align-items: flex-end; }
+.chart .col i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 1px 1px; background: var(--line); }
+.chart .col.met i { background: var(--accent); }
+.chart .col.now small { color: var(--ink); font-weight: 700; }
+.chart .col small { position: absolute; bottom: -19px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--muted); }
+.chart .goal { position: absolute; left: 8px; right: 8px; border-top: 1.5px dashed var(--muted); pointer-events: none; }
+.chart-note { font-size: 12px; color: var(--muted); margin: 6px 2px 0; }
+.remind-code { width: 100%; box-sizing: border-box; height: 70px; margin: 8px 0; font: 11px/1.3 ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 8px; resize: none; }
+.remind-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 9;
+  background: var(--accent); color: #fff; font-weight: 700; padding: 12px 18px; border-radius: 14px; box-shadow: var(--shadow); max-width: 90vw; text-align: center; }
+.toast[hidden] { display: none; }
+
 /* Learned words view */
 .known-top { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
 .known-all { width: 100%; margin-bottom: 12px; }
@@ -201,7 +228,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 
 /* Tab bar */
 nav {
-  display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface);
+  display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--surface);
   padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
 }
 nav button { border: 0; background: transparent; padding: 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); display: grid; justify-items: center; gap: 3px; cursor: pointer; }
@@ -230,6 +257,7 @@ nav button[aria-current="page"] { color: var(--ink); }
       <div>
         <div class="meta"><span id="m-count">Загрузка…</span><span id="m-sets"></span></div>
         <div class="bar" aria-hidden="true"><i id="m-bar"></i></div>
+        <button class="goal-line" id="goal-line" type="button" data-go="progress"></button>
       </div>
       <div class="stage" id="stage">
         <button class="card" id="card" type="button" aria-label="Перевернуть карточку">
@@ -263,6 +291,23 @@ nav button[aria-current="page"] { color: var(--ink); }
       </div>
     </section>
 
+    <section class="view" id="view-progress" hidden>
+      <div class="today">
+        <div class="ring" id="p-ring"><div><b id="p-today">0</b><span id="p-of">из 25</span></div></div>
+        <div class="today-text"><b>Цель на сегодня</b><span id="p-left"></span></div>
+      </div>
+      <div class="summary">
+        <div class="stat"><b id="p-streak">0</b><span>🔥 дней подряд</span></div>
+        <div class="stat"><b id="p-best">0</b><span>рекорд серии</span></div>
+        <div class="stat"><b id="p-total">0</b><span>выучено всего</span></div>
+      </div>
+      <div class="section-title">Последние 14 дней</div>
+      <div class="chart" id="p-chart" role="img"></div>
+      <div class="chart-note">Линия — цель 25 слов. Слово считается выученным после трёх «Знаю».</div>
+      <div class="section-title">Напоминания</div>
+      <div class="install" id="p-remind"></div>
+    </section>
+
     <section class="view" id="view-known" hidden>
       <div class="known-top">
         <button class="ghost" type="button" data-go="sets">‹ Назад</button>
@@ -292,6 +337,9 @@ nav button[aria-current="page"] { color: var(--ink); }
     <button type="button" data-view="study" aria-current="page">
       <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>Учить
     </button>
+    <button type="button" data-view="progress">
+      <svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>Прогресс
+    </button>
     <button type="button" data-view="sets">
       <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Наборы
     </button>
@@ -303,7 +351,9 @@ nav button[aria-current="page"] { color: var(--ink); }
     </button>
   </nav>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 
+<script>window.BONJOUR_PUSH = { key: 'BFwRnYspa7WussEVxbOxg2tWj9nE297zAjp5vZEO6iyFvMUxfifq4jjQ_aMOWfcBdceqyNacAnauEcDQBfA65yU' };</script>
 <script>
 (function () {
   var KEY = 'bonjour-cards-v1';
@@ -313,7 +363,7 @@ nav button[aria-current="page"] { color: var(--ink); }
   var queue = [], pos = 0, done = 0, flipped = false, sessionSize = 0;
 
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { state.dir = s.dir || 'fr'; state.selected = s.selected || null; state.progress = s.progress || {}; } } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { state.dir = s.dir || 'fr'; state.selected = s.selected || null; state.progress = s.progress || {}; state.days = s.days || {}; state.resetAt = s.resetAt || 0; state.updated = s.updated || 0; } } catch (e) {}
   }
   function save() {
     state.updated = Date.now();
@@ -337,6 +387,12 @@ nav button[aria-current="page"] { color: var(--ink); }
       });
     });
     state.progress = out; state.resetAt = reset;
+    var rd = r.days && typeof r.days === 'object' ? r.days : {};
+    state.days = state.days || {};
+    Object.keys(rd).forEach(function (d) {
+      var a = state.days[d] || { l: 0, a: 0 }, b = rd[d] || {};
+      state.days[d] = { l: Math.max(a.l || 0, b.l || 0), a: Math.max(a.a || 0, b.a || 0) };
+    });
     if ((r.updated || 0) > (state.updated || 0)) {
       if (r.dir === 'fr' || r.dir === 'ru') state.dir = r.dir;
       state.selected = Array.isArray(r.selected) ? r.selected : null;
@@ -349,7 +405,7 @@ nav button[aria-current="page"] { color: var(--ink); }
     if (!cloud) return;
     if (cloudBusy) { cloudDirty = true; return; }
     cloudBusy = true; cloudDirty = false;
-    var body = JSON.parse(JSON.stringify({ dir: state.dir, selected: state.selected, progress: state.progress, resetAt: state.resetAt || 0, updated: state.updated || 0 }));
+    var body = JSON.parse(JSON.stringify({ dir: state.dir, selected: state.selected, progress: state.progress, days: state.days || {}, resetAt: state.resetAt || 0, updated: state.updated || 0 }));
     cloud.set(body).then(function () {
       syncNote('Прогресс сохранён в вашем аккаунте Claude');
     }, function (e) {
@@ -436,6 +492,7 @@ nav button[aria-current="page"] { color: var(--ink); }
   }
 
   function renderCard() {
+    renderGoal();
     var total = selectedCards().length;
     var nSets = state.selected ? state.selected.length : sets.length;
     $('m-sets').textContent = reviewLabel || (nSets === sets.length ? 'Все наборы' : 'Наборов: ' + nSets);
@@ -484,7 +541,7 @@ nav button[aria-current="page"] { color: var(--ink); }
       queue.splice(pos, 1);
       queue.splice(Math.min(pos + 3, queue.length), 0, c); // show it again a few cards later
     }
-    state.progress[k] = p; save(); renderCard(); renderStats();
+    state.progress[k] = p; trackDay(old ? old.b : -1, p.b); save(); renderCard(); renderStats();
   }
 
 
@@ -502,6 +559,123 @@ nav button[aria-current="page"] { color: var(--ink); }
         '<span class="ring">' + learned + '/' + s.cards.length + '</span></button>';
     }).join('');
     $('sets').innerHTML = html;
+  }
+
+  // ---- Daily goal, streak, history ----
+  var GOAL = 25;
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dayL(k) { var d = (state.days || {})[k]; return d ? d.l || 0 : 0; }
+  function todayL() { return dayL(dayKey(new Date())); }
+  function trackDay(before, after) {
+    state.days = state.days || {};
+    var k = dayKey(new Date()), d = state.days[k] || { l: 0, a: 0 };
+    d.a = (d.a || 0) + 1;
+    if (before < 3 && after >= 3) {
+      d.l = (d.l || 0) + 1;
+      if (d.l === GOAL) toast('Цель на сегодня выполнена! 🔥 Серия: ' + plural(streakDays(d.l), 'день', 'дня', 'дней'));
+    }
+    state.days[k] = d;
+  }
+  function streakDays(todayOverride) {
+    var d = new Date(), s = 0;
+    var t = todayOverride != null ? todayOverride : todayL();
+    if (t < GOAL) d.setDate(d.getDate() - 1); else { s = 1; d.setDate(d.getDate() - 1); }
+    while (dayL(dayKey(d)) >= GOAL) { s++; d.setDate(d.getDate() - 1); }
+    return s;
+  }
+  function bestStreak() {
+    var keys = Object.keys(state.days || {}).filter(function (k) { return dayL(k) >= GOAL; }).sort();
+    var best = 0, run = 0, prev = null;
+    keys.forEach(function (k) {
+      var t = new Date(k + 'T12:00:00');
+      run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1;
+      prev = t; if (run > best) best = run;
+    });
+    return best;
+  }
+  function plural(n, one, few, many) {
+    var m10 = n % 10, m100 = n % 100;
+    return n + ' ' + (m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
+  }
+  var toastTimer = null;
+  function toast(t) {
+    var el = $('toast'); el.textContent = t; el.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.hidden = true; }, 3500);
+  }
+  function renderGoal() {
+    var t = todayL(), s = streakDays(), el = $('goal-line');
+    el.className = 'goal-line' + (t >= GOAL ? ' met' : '');
+    el.innerHTML = 'Сегодня <b>' + t + ' / ' + GOAL + '</b> слов' + (t >= GOAL ? ' · цель выполнена' : '') + ' · 🔥 ' + plural(s, 'день', 'дня', 'дней') + ' ›';
+    shareStats(t, s);
+  }
+  // The service worker reads this to word the reminder ("осталось 12 слов" / "цель выполнена").
+  function shareStats(t, s) {
+    try {
+      if (!window.caches) return;
+      var body = JSON.stringify({ date: dayKey(new Date()), learned: t, goal: GOAL, streak: s });
+      caches.open('bonjour-stats').then(function (c) { return c.put('stats.json', new Response(body, { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
+    } catch (e) {}
+  }
+  function renderProgress() {
+    var t = todayL(), s = streakDays(), total = all.filter(function (c) { return box(c) >= 3; }).length;
+    $('p-today').textContent = t; $('p-of').textContent = 'из ' + GOAL;
+    $('p-ring').style.setProperty('--p', Math.min(100, Math.round(t / GOAL * 100)));
+    $('p-left').textContent = t >= GOAL ? 'Цель выполнена! Можно повторить выученные слова или выучить ещё.' : 'Осталось ' + plural(GOAL - t, 'слово', 'слова', 'слов') + '. Не прерывайте серию!';
+    $('p-streak').textContent = s; $('p-best').textContent = Math.max(bestStreak(), s); $('p-total').textContent = total;
+    var days = [], max = GOAL, d = new Date(); d.setDate(d.getDate() - 13);
+    for (var i = 0; i < 14; i++) { var k = dayKey(d); days.push({ k: k, l: dayL(k), w: 'вспнвтсрчтптсб'.substr(d.getDay() * 2, 2) }); if (days[i].l > max) max = days[i].l; d.setDate(d.getDate() + 1); }
+    var todayK = dayKey(new Date());
+    $('p-chart').setAttribute('aria-label', 'Выучено по дням: ' + days.map(function (x) { return x.k.slice(5) + ' — ' + x.l; }).join(', '));
+    $('p-chart').innerHTML = days.map(function (x) {
+      return '<div class="col' + (x.l >= GOAL ? ' met' : '') + (x.k === todayK ? ' now' : '') + '" title="' + x.k + ': ' + x.l + '">' +
+        '<i style="height:' + Math.round(x.l / max * 100) + '%"></i><small>' + x.w + '</small></div>';
+    }).join('') + '<div class="goal" style="bottom:calc(24px + ' + (GOAL / max) + ' * (100% - 36px))"></div>';
+    renderRemind();
+  }
+
+  // ---- Push reminders (only in the installed phone app, which sets window.BONJOUR_PUSH) ----
+  function b64uToBytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out;
+  }
+  function pushSupported() { return !!(window.BONJOUR_PUSH && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window); }
+  function renderRemind() {
+    var box_ = $('p-remind');
+    if (!window.BONJOUR_PUSH) {
+      box_.innerHTML = '<b>Напоминания</b> приходят в приложении на телефоне. Откройте <b>yaroslav-qaa.github.io/bonjour</b> в Safari и добавьте его на экран «Домой».';
+      return;
+    }
+    if (!pushSupported()) {
+      box_.innerHTML = '<b>Чтобы включить напоминания</b>, добавьте приложение на экран «Домой» (Safari → «Поделиться» → «На экран „Домой“») и откройте его с иконки. Нужен iOS 16.4 или новее.';
+      return;
+    }
+    var ready = Promise.race([navigator.serviceWorker.ready, new Promise(function (_, no) { setTimeout(no, 5000); })]);
+    ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) {
+        box_.innerHTML = 'Каждый день в 10:00 и 19:00 придёт напоминание: сколько слов осталось до цели и какая у вас серия.' +
+          '<div class="remind-row"><button class="primary" type="button" id="r-on">Включить напоминания</button></div>';
+        $('r-on').onclick = enablePush;
+        return;
+      }
+      box_.innerHTML = '<b>Напоминания включены на этом телефоне.</b> Чтобы они начали приходить, этот код один раз нужно сохранить на GitHub (секрет PUSH_SUBSCRIPTION):' +
+        '<textarea class="remind-code" id="r-code" readonly></textarea>' +
+        '<div class="remind-row"><button class="primary" type="button" id="r-copy">Скопировать код</button><button class="ghost" type="button" id="r-off">Выключить</button></div>';
+      $('r-code').value = JSON.stringify(sub);
+      $('r-copy').onclick = function () {
+        var ta = $('r-code'); ta.focus(); ta.select();
+        (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(function () { toast('Код скопирован'); }, function () { try { document.execCommand('copy'); toast('Код скопирован'); } catch (e) {} });
+      };
+      $('r-off').onclick = function () { sub.unsubscribe().then(renderRemind, renderRemind); };
+    }).catch(function () { box_.textContent = 'Напоминания не работают в этом браузере. Откройте приложение с иконки на экране «Домой».'; });
+  }
+  function enablePush() {
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { toast('Уведомления не разрешены. Их можно включить в Настройках iPhone → Bonjour.'); return; }
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(window.BONJOUR_PUSH.key) });
+      }).then(renderRemind);
+    }).catch(function () { toast('Не получилось включить напоминания'); });
   }
 
   function learnedIn(s) { return s.cards.filter(function (c) { return box(c) >= 3; }); }
@@ -543,7 +717,8 @@ nav button[aria-current="page"] { color: var(--ink); }
   }
 
   function showView(name) {
-    ['study', 'sets', 'known', 'write', 'dict'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    ['study', 'progress', 'sets', 'known', 'write', 'dict'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    if (name === 'progress') renderProgress();
     if (name === 'known') { renderKnown(); document.querySelector('main').scrollTop = 0; }
     var tab = name === 'known' ? 'sets' : name;
     if (name === 'write' && !wItem) nextWrite();
