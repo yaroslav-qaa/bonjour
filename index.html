@@ -444,8 +444,8 @@ nav button[aria-current="page"] { color: var(--ink); }
   function answer(knew) {
     var c = queue[pos]; if (!c) return;
     var k = keyOf(c), old = state.progress[k], p = { b: old ? old.b : -1, t: Date.now() };
-    // A word known on first sight counts as learned at once; a word you missed before climbs back step by step.
-    if (knew) { p.b = p.b < 0 ? 3 : Math.min(5, p.b + 1); done++; pos++; }
+    // Each "Знаю" moves the word up one step; it counts as learned from step 3.
+    if (knew) { p.b = Math.min(5, (p.b < 0 ? 0 : p.b) + 1); done++; pos++; }
     else {
       p.b = 0;
       queue.splice(pos, 1);
