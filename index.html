@@ -132,6 +132,24 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 .stat { background: var(--surface); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
 .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 12px; color: var(--muted); }
+.stat.link { border: 1px solid transparent; text-align: left; cursor: pointer; width: 100%; }
+.stat.link span { color: var(--accent); font-weight: 600; }
+.stat.link:active { border-color: var(--accent); }
+
+/* Learned words view */
+.known-top { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.known-all { width: 100%; margin-bottom: 12px; }
+.kblock { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 10px; }
+.khead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.khead b { display: block; font-weight: 700; }
+.khead span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.khead .primary { padding: 10px 16px; flex: none; }
+.kbar { height: 4px; background: var(--chip); border-radius: 4px; overflow: hidden; margin: 10px 0; }
+.kbar > i { display: block; height: 100%; background: var(--good); }
+.kwords { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.kwords li { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.kwords li b { font-family: var(--f-display); }
+.kwords li span { color: var(--muted); text-align: right; }
 .sets { display: grid; gap: 8px; }
 .set {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
@@ -228,7 +246,7 @@ nav button[aria-current="page"] { color: var(--ink); }
     <section class="view" id="view-sets" hidden>
       <div class="section-title">Прогресс</div>
       <div class="summary">
-        <div class="stat"><b id="s-known">0</b><span>выучено</span></div>
+        <button class="stat link" id="open-known" type="button"><b id="s-known">0</b><span>выучено ›</span></button>
         <div class="stat"><b id="s-learning">0</b><span>в процессе</span></div>
         <div class="stat"><b id="s-new">0</b><span>новых</span></div>
       </div>
@@ -243,6 +261,14 @@ nav button[aria-current="page"] { color: var(--ink); }
       <div class="install">
         <b>Как поставить на iPhone:</b> откройте эту страницу в Safari, нажмите «Поделиться» (квадрат со стрелкой) → «На экран „Домой“». Иконка появится рядом с другими приложениями.
       </div>
+    </section>
+
+    <section class="view" id="view-known" hidden>
+      <div class="known-top">
+        <button class="ghost" type="button" data-go="sets">‹ Назад</button>
+        <div class="section-title" style="margin:0">Выученные слова</div>
+      </div>
+      <div id="known"></div>
     </section>
 
     <section class="view write" id="view-write" hidden>
@@ -377,7 +403,14 @@ nav button[aria-current="page"] { color: var(--ink); }
   }
 
   // A session: cards not yet learned (box < 3), weakest first, then a few learned ones to review.
-  function buildSession() {
+  var reviewLabel = '';
+  function buildSession(list, label) {
+    reviewLabel = label || '';
+    if (list) { // review: exactly these words, shuffled
+      queue = shuffle(list.slice());
+      pos = 0; done = 0; sessionSize = queue.length;
+      renderCard(); return;
+    }
     var pool = selectedCards();
     var learning = shuffle(pool.filter(function (c) { return box(c) >= 0 && box(c) < 3; }));
     var fresh = shuffle(pool.filter(function (c) { return box(c) < 0; }));
@@ -405,7 +438,7 @@ nav button[aria-current="page"] { color: var(--ink); }
   function renderCard() {
     var total = selectedCards().length;
     var nSets = state.selected ? state.selected.length : sets.length;
-    $('m-sets').textContent = nSets === sets.length ? 'Все наборы' : 'Наборов: ' + nSets;
+    $('m-sets').textContent = reviewLabel || (nSets === sets.length ? 'Все наборы' : 'Наборов: ' + nSets);
     if (!sessionSize) {
       $('stage').innerHTML = '<div class="done"><h2>Нет карточек</h2><p>Выберите хотя бы один набор во вкладке «Наборы».</p><button class="primary" type="button" data-go="sets">Открыть наборы</button></div>';
       $('answer').hidden = true; $('m-count').textContent = '0 карточек'; $('m-bar').style.width = '0';
@@ -471,6 +504,34 @@ nav button[aria-current="page"] { color: var(--ink); }
     $('sets').innerHTML = html;
   }
 
+  function learnedIn(s) { return s.cards.filter(function (c) { return box(c) >= 3; }); }
+  function renderKnown() {
+    var blocks = sets.map(function (s) { return { s: s, kn: learnedIn(s) }; }).filter(function (b) { return b.kn.length; });
+    var total = blocks.reduce(function (n, b) { return n + b.kn.length; }, 0);
+    if (!blocks.length) {
+      $('known').innerHTML = '<div class="empty">Пока нет выученных слов. Слово становится выученным после трёх «Знаю».</div>';
+      return;
+    }
+    $('known').innerHTML = '<button class="primary known-all" type="button" data-review="all">Повторить все выученные (' + total + ')</button>' +
+      blocks.map(function (b) {
+        var n = b.s.cards.length, k = b.kn.length;
+        return '<div class="kblock">' +
+          '<div class="khead"><div><b>Набор ' + b.s.id + '</b><span>Выучено ' + k + ' из ' + n + ' слов</span></div>' +
+          '<button class="primary" type="button" data-review="' + b.s.id + '">Повторить</button></div>' +
+          '<div class="kbar" aria-hidden="true"><i style="width:' + Math.round(k / n * 100) + '%"></i></div>' +
+          '<ul class="kwords">' + b.kn.map(function (c) {
+            return '<li><b lang="fr">' + esc(c.fr) + '</b><span>' + esc(c.ru) + '</span></li>';
+          }).join('') + '</ul></div>';
+      }).join('');
+  }
+  function startReview(id) {
+    var list, label;
+    if (id === 'all') { list = []; sets.forEach(function (s) { list = list.concat(learnedIn(s)); }); label = 'Повторение · все выученные'; }
+    else { var s = sets.filter(function (x) { return String(x.id) === id; })[0]; if (!s) return; list = learnedIn(s); label = 'Повторение · Набор ' + s.id; }
+    if (!list.length) return;
+    restoreStage(); buildSession(list, label); showView('study');
+  }
+
   function renderList() {
     var q = $('q').value.trim().toLowerCase();
     var items = q ? all.filter(function (c) { return (c.fr + ' ' + c.ru + ' ' + c.say).toLowerCase().indexOf(q) !== -1; }) : all;
@@ -482,10 +543,12 @@ nav button[aria-current="page"] { color: var(--ink); }
   }
 
   function showView(name) {
-    ['study', 'sets', 'write', 'dict'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    ['study', 'sets', 'known', 'write', 'dict'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    if (name === 'known') { renderKnown(); document.querySelector('main').scrollTop = 0; }
+    var tab = name === 'known' ? 'sets' : name;
     if (name === 'write' && !wItem) nextWrite();
     document.querySelectorAll('nav button').forEach(function (b) {
-      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      if (b.dataset.view === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     if (name === 'dict') renderList();
     if (name === 'sets') renderStats();
@@ -563,6 +626,8 @@ nav button[aria-current="page"] { color: var(--ink); }
   // Events
   document.addEventListener('click', function (e) {
     if (e.target.closest('#card')) { if (!justDragged) flip(); return; }
+    var rv = e.target.closest('[data-review]'); if (rv) { startReview(rv.dataset.review); return; }
+    if (e.target.closest('#open-known')) { showView('known'); return; }
     var go = e.target.closest('[data-go]'); if (go) { showView(go.dataset.go); return; }
     var nv = e.target.closest('nav button'); if (nv) { showView(nv.dataset.view); return; }
     var st = e.target.closest('.set');

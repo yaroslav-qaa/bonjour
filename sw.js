@@ -1,5 +1,5 @@
-// Offline cache for the Bonjour flashcards. Build ed4ed41a7263.
-var CACHE = 'bonjour-ed4ed41a7263';
+// Offline cache for the Bonjour flashcards. Build c1a54324f030.
+var CACHE = 'bonjour-c1a54324f030';
 var FILES = ['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
