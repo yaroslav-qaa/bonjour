@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff0f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#22141b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png"><title>Bonjour Карточки</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bonjour">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Onest:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one-screen phone app — header, one view at a time, bottom tab bar. */
+:root {
+  --bg: #fff0f5;
+  --surface: #ffffff;
+  --ink: #3a1d2b;
+  --muted: #8a6272;
+  --line: #f3d3df;
+  --accent: #e0457b;      /* raspberry pink: checks, focus, highlights */
+  --good: #e0457b;        /* "Знаю" */
+  --no-bg: #f9d2df;       /* "Не знаю" */
+  --no-fg: #7a2848;
+  --chip: #fbe1ea;
+  --shadow: 0 1px 2px rgba(120,30,70,.06), 0 8px 24px rgba(120,30,70,.10);
+  --f-display: "Literata", Georgia, "Times New Roman", serif;
+  --f-body: "Onest", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #22141b; --surface: #2e1b25; --ink: #fbe9f0; --muted: #c79aac; --line: #4a2c3a;
+    --accent: #ff6fa0; --good: #ff6fa0; --no-bg: #4a2a39; --no-fg: #ffd3e2; --chip: #3a2330;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #22141b; --surface: #2e1b25; --ink: #fbe9f0; --muted: #c79aac; --line: #4a2c3a;
+  --accent: #ff6fa0; --good: #ff6fa0; --no-bg: #4a2a39; --no-fg: #ffd3e2; --chip: #3a2330;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 16px; line-height: 1.4;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
+}
+.brand { font-family: var(--f-display); font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.brand small { font-family: var(--f-body); font-weight: 500; font-size: 13px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.dir {
+  display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px;
+}
+.dir button {
+  border: 0; background: transparent; padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+}
+.dir button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 4px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.view[hidden] { display: none; }
+
+/* Study view */
+.study { height: 100%; display: flex; flex-direction: column; gap: 14px; }
+.meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 4px; background: var(--chip); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--good); transition: width .3s ease; }
+
+.stage { flex: 1; min-height: 300px; perspective: 1400px; position: relative; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.stage::after {
+  position: absolute; top: 18px; padding: 6px 14px; border-radius: 12px; font-weight: 800; font-size: 18px;
+  letter-spacing: .04em; pointer-events: none; z-index: 2; border: 3px solid currentColor; background: var(--surface);
+}
+.stage[data-swipe="yes"]::after { content: "Знаю"; left: 18px; color: var(--good); transform: rotate(-10deg); }
+.stage[data-swipe="no"]::after { content: "Не знаю"; right: 18px; color: var(--no-fg); transform: rotate(10deg); }
+.sync { font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
+.card {
+  position: relative; width: 100%; height: 100%; border: 0; padding: 0; background: none; cursor: pointer;
+  transform-style: preserve-3d; transition: transform .45s cubic-bezier(.2,.7,.2,1);
+}
+.card.flipped { transform: rotateY(180deg); }
+.face {
+  position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--surface); border-radius: 22px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 28px 22px; text-align: center; overflow: hidden;
+}
+.face.back { transform: rotateY(180deg); }
+.tag { position: absolute; top: 16px; left: 18px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.word { font-family: var(--f-display); font-weight: 700; font-size: clamp(28px, 8vw, 40px); line-height: 1.15; text-wrap: balance; overflow-wrap: anywhere; }
+.say { font-size: 20px; font-weight: 600; }
+.note { font-size: 14px; color: var(--muted); max-width: 32ch; font-style: italic; }
+.hint { position: absolute; bottom: 16px; left: 0; right: 0; font-size: 12px; color: var(--muted); }
+.speak {
+  position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer;
+}
+.speak svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.answer button {
+  border: 0; border-radius: 16px; padding: 16px 12px; font-weight: 700; font-size: 17px; cursor: pointer; color: #fff;
+}
+.no { background: var(--no-bg); color: var(--no-fg); }
+.yes { background: var(--good); color: #fff; }
+.answer button:disabled { opacity: .35; cursor: default; }
+
+.done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 8px; }
+.done h2 { font-family: var(--f-display); font-size: 28px; margin: 0; text-wrap: balance; }
+.done p { margin: 0; color: var(--muted); max-width: 34ch; }
+.primary { border: 0; border-radius: 14px; padding: 14px 22px; font-weight: 700; background: var(--accent); color: #fff; cursor: pointer; }
+.ghost { border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px; font-weight: 600; background: transparent; cursor: pointer; }
+
+/* Sets view */
+.section-title { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 14px 2px 8px; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { background: var(--surface); border-radius: 14px; padding: 12px; box-shadow: var(--shadow); }
+.stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.sets { display: grid; gap: 8px; }
+.set {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  background: var(--surface); border: 1px solid transparent; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer;
+}
+.set[aria-pressed="true"] { border-color: var(--accent); }
+.check { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; }
+.set[aria-pressed="true"] .check { background: var(--accent); border-color: var(--accent); }
+.set[aria-pressed="true"] .check::after { content: ""; width: 10px; height: 6px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: rotate(-45deg) translateY(-1px); }
+.set-name { min-width: 0; }
+.set-name b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-name span { font-size: 12px; color: var(--muted); }
+.ring { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; }
+
+/* Dictionary view */
+.search { position: sticky; top: 0; background: var(--bg); padding: 4px 0 10px; z-index: 1; }
+.search input {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 12px 14px; font: inherit;
+}
+.list { display: grid; gap: 6px; }
+.item { background: var(--surface); border-radius: 12px; padding: 10px 14px; display: grid; gap: 2px; }
+.item b { font-family: var(--f-display); font-size: 17px; }
+.item .ru { font-weight: 500; }
+.item .sm { font-size: 13px; color: var(--muted); }
+.empty { color: var(--muted); text-align: center; padding: 24px; }
+
+/* Writing view */
+.write { display: flex; flex-direction: column; gap: 12px; }
+.wcard { position: relative; background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: 44px 20px 28px; text-align: center; }
+.wform { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.wform input {
+  min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 14px; padding: 14px; font: inherit; font-size: 18px;
+}
+.wform input.ok { border-color: var(--good); }
+.wform input.bad { border-color: var(--no-fg); }
+.accents { display: flex; flex-wrap: wrap; gap: 6px; }
+.accents button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; min-width: 40px; height: 40px; font: inherit; font-size: 17px; cursor: pointer; }
+.wres { border-radius: 16px; padding: 14px 16px; display: grid; gap: 4px; }
+.wres:empty { display: none; }
+.wres.ok { background: var(--chip); }
+.wres.bad { background: var(--no-bg); color: var(--no-fg); }
+.wres b { font-size: 17px; }
+.wres .fr { font-family: var(--f-display); font-size: 20px; font-weight: 700; }
+.wres .sm { font-size: 14px; opacity: .85; }
+.meta .ghost { padding: 6px 12px; font-size: 13px; color: var(--ink); }
+
+/* Tab bar */
+nav {
+  display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface);
+  padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+}
+nav button { border: 0; background: transparent; padding: 8px 4px; font-size: 12px; font-weight: 600; color: var(--muted); display: grid; justify-items: center; gap: 3px; cursor: pointer; }
+nav button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav button[aria-current="page"] { color: var(--ink); }
+
+.install { background: var(--surface); border-radius: 14px; padding: 14px; font-size: 14px; color: var(--muted); margin-top: 14px; }
+.install b { color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { .card, .bar > i { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">Bonjour<small>575 слов</small></div>
+    <div class="dir" role="group" aria-label="Сторона карточки">
+      <button id="dir-fr" type="button" aria-pressed="true">FR → RU</button>
+      <button id="dir-ru" type="button" aria-pressed="false">RU → FR</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="view study" id="view-study">
+      <div>
+        <div class="meta"><span id="m-count">Загрузка…</span><span id="m-sets"></span></div>
+        <div class="bar" aria-hidden="true"><i id="m-bar"></i></div>
+      </div>
+      <div class="stage" id="stage">
+        <button class="card" id="card" type="button" aria-label="Перевернуть карточку">
+          <div class="face front" id="face-front"></div>
+          <div class="face back" id="face-back"></div>
+        </button>
+      </div>
+      <div class="answer" id="answer">
+        <button class="no" id="btn-no" type="button">Не знаю</button>
+        <button class="yes" id="btn-yes" type="button">Знаю</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-sets" hidden>
+      <div class="section-title">Прогресс</div>
+      <div class="summary">
+        <div class="stat"><b id="s-known">0</b><span>выучено</span></div>
+        <div class="stat"><b id="s-learning">0</b><span>в процессе</span></div>
+        <div class="stat"><b id="s-new">0</b><span>новых</span></div>
+      </div>
+      <div class="sync" id="sync">Прогресс сохраняется на этом устройстве</div>
+      <div class="section-title">Наборы</div>
+      <div class="row-actions">
+        <button class="ghost" id="sel-all" type="button">Выбрать все</button>
+        <button class="ghost" id="sel-none" type="button">Снять все</button>
+        <button class="ghost" id="reset" type="button">Сбросить прогресс</button>
+      </div>
+      <div class="sets" id="sets"></div>
+      <div class="install">
+        <b>Как поставить на iPhone:</b> откройте эту страницу в Safari, нажмите «Поделиться» (квадрат со стрелкой) → «На экран „Домой“». Иконка появится рядом с другими приложениями.
+      </div>
+    </section>
+
+    <section class="view write" id="view-write" hidden>
+      <div class="meta"><span id="w-score">Верно 0 из 0</span><button class="ghost" id="w-skip" type="button">Пропустить</button></div>
+      <div class="wcard"><span class="tag">Напишите по-французски</span><div class="word" id="w-ru"></div></div>
+      <form class="wform" id="w-form" autocomplete="off">
+        <input id="w-in" type="text" lang="fr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ваш ответ" aria-label="Ответ по-французски">
+        <button class="primary" id="w-btn" type="submit">Проверить</button>
+      </form>
+      <div class="accents" id="w-acc" aria-label="Буквы с акцентами"></div>
+      <div class="wres" id="w-res" aria-live="polite"></div>
+    </section>
+
+    <section class="view" id="view-dict" hidden>
+      <div class="search"><input id="q" type="search" placeholder="Поиск по-французски или по-русски" autocomplete="off" aria-label="Поиск слова"></div>
+      <div class="list" id="list"></div>
+    </section>
+  </main>
+
+  <nav aria-label="Разделы">
+    <button type="button" data-view="study" aria-current="page">
+      <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>Учить
+    </button>
+    <button type="button" data-view="sets">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Наборы
+    </button>
+    <button type="button" data-view="write">
+      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>Письмо
+    </button>
+    <button type="button" data-view="dict">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Словарь
+    </button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var KEY = 'bonjour-cards-v1';
+  var SESSION = 20;
+  var sets = [], all = [];
+  var state = { dir: 'fr', selected: null, progress: {} };
+  var queue = [], pos = 0, done = 0, flipped = false, sessionSize = 0;
+
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { state.dir = s.dir || 'fr'; state.selected = s.selected || null; state.progress = s.progress || {}; } } catch (e) {}
+  }
+  function save() {
+    state.updated = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    pushSoon();
+  }
+
+  // ---- Account sync: progress lives in the viewer's private store (data/users/<id>/progress) ----
+  var cloud = null, cloudBusy = false, cloudDirty = false, pushTimer = null;
+  function syncNote(t) { var el = $('sync'); if (el) el.textContent = t; }
+  // Merge another copy into state: per card the newer answer wins; a later reset wipes older answers.
+  function merge(r) {
+    if (!r || typeof r !== 'object') return false;
+    var before = JSON.stringify(state.progress);
+    var reset = Math.max(state.resetAt || 0, r.resetAt || 0), out = {};
+    [state.progress || {}, r.progress || {}].forEach(function (src) {
+      Object.keys(src).forEach(function (k) {
+        var p = src[k]; if (!p || typeof p.b !== 'number') return;
+        var t = p.t || 0; if (t < reset) return;
+        if (!out[k] || t > (out[k].t || 0)) out[k] = { b: p.b, t: t };
+      });
+    });
+    state.progress = out; state.resetAt = reset;
+    if ((r.updated || 0) > (state.updated || 0)) {
+      if (r.dir === 'fr' || r.dir === 'ru') state.dir = r.dir;
+      state.selected = Array.isArray(r.selected) ? r.selected : null;
+      state.updated = r.updated;
+    }
+    return JSON.stringify(state.progress) !== before;
+  }
+  function pushSoon() { if (!cloud) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, 700); }
+  function push() {
+    if (!cloud) return;
+    if (cloudBusy) { cloudDirty = true; return; }
+    cloudBusy = true; cloudDirty = false;
+    var body = JSON.parse(JSON.stringify({ dir: state.dir, selected: state.selected, progress: state.progress, resetAt: state.resetAt || 0, updated: state.updated || 0 }));
+    cloud.set(body).then(function () {
+      syncNote('Прогресс сохранён в вашем аккаунте Claude');
+    }, function (e) {
+      if (e && e.code === 'invalid_argument') { cloud = null; syncNote('Прогресс сохраняется только на этом устройстве'); }
+      else syncNote('Нет связи, прогресс сохранён на устройстве и отправится позже');
+      if (e && e.code === 'unavailable') cloudDirty = true;
+    }).then(function () {
+      cloudBusy = false;
+      if (cloudDirty && cloud) setTimeout(push, 1500 + Math.random() * 1000);
+    });
+  }
+  function pull(after) {
+    var slow = setTimeout(function () { syncNote('Аккаунт пока недоступен, прогресс сохраняется на устройстве'); }, 10000);
+    return cloud.get().then(function (snap) {
+      clearTimeout(slow);
+      var changed = snap.exists ? merge(snap.data()) : false;
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      if (after) after(changed);
+      push();
+    }, function () { clearTimeout(slow); syncNote('Нет связи, прогресс сохранён на устройстве'); });
+  }
+  function initCloud() {
+    if (!window.claude || typeof window.claude.use !== 'function') return;
+    Promise.all([window.claude.use('db'), window.claude.use('user')]).then(function (r) {
+      var db = r[0], user = r[1];
+      if (!db || !user) return null;
+      return user.id().then(function (id) { return id && db ? db.doc('data/users/' + id + '/progress') : null; });
+    }).then(function (ref) {
+      if (!ref) return;
+      cloud = ref; syncNote('Загружаю прогресс из аккаунта…');
+      pull(function (changed) {
+        setDir(state.dir);
+        if (all.length) { renderStats(); if (changed || !queue.length) { restoreStage(); buildSession(); } }
+      });
+    }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!cloud) return;
+    if (document.visibilityState === 'hidden') { clearTimeout(pushTimer); push(); }
+    else pull(function (changed) { if (changed && all.length) renderStats(); });
+  });
+  function keyOf(c) { return c.fr + '|' + c.ru; }
+  function box(c) { var p = state.progress[keyOf(c)]; return p ? p.b : -1; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  var $ = function (id) { return document.getElementById(id); };
+
+  function selectedCards() {
+    var sel = state.selected;
+    return all.filter(function (c) { return !sel || sel.indexOf(c.set) !== -1; });
+  }
+
+  // A session: cards not yet learned (box < 3), weakest first, then a few learned ones to review.
+  function buildSession() {
+    var pool = selectedCards();
+    var learning = shuffle(pool.filter(function (c) { return box(c) >= 0 && box(c) < 3; }));
+    var fresh = shuffle(pool.filter(function (c) { return box(c) < 0; }));
+    var known = shuffle(pool.filter(function (c) { return box(c) >= 3; }));
+    learning.sort(function (a, b) { return box(a) - box(b); });
+    queue = learning.concat(fresh).slice(0, SESSION);
+    if (queue.length < SESSION) queue = queue.concat(known.slice(0, SESSION - queue.length));
+    pos = 0; done = 0; sessionSize = queue.length;
+    renderCard();
+  }
+
+  function frSide(c, withHint) {
+    return '<span class="tag">Français</span>' +
+      '<div class="word" lang="fr">' + esc(c.fr) + '</div>' +
+      (c.say ? '<div class="say">' + esc(c.say) + '</div>' : '') +
+      (c.note ? '<div class="note">' + esc(c.note) + '</div>' : '') +
+      (withHint ? '<div class="hint">Нажмите — перевод · свайп → знаю, ← не знаю</div>' : '');
+  }
+  function ruSide(c, withHint) {
+    return '<span class="tag">Перевод</span>' +
+      '<div class="word">' + esc(c.ru) + '</div>' +
+      (withHint ? '<div class="hint">Нажмите — по-французски · свайп → знаю, ← не знаю</div>' : '');
+  }
+
+  function renderCard() {
+    var total = selectedCards().length;
+    var nSets = state.selected ? state.selected.length : sets.length;
+    $('m-sets').textContent = nSets === sets.length ? 'Все наборы' : 'Наборов: ' + nSets;
+    if (!sessionSize) {
+      $('stage').innerHTML = '<div class="done"><h2>Нет карточек</h2><p>Выберите хотя бы один набор во вкладке «Наборы».</p><button class="primary" type="button" data-go="sets">Открыть наборы</button></div>';
+      $('answer').hidden = true; $('m-count').textContent = '0 карточек'; $('m-bar').style.width = '0';
+      return;
+    }
+    if (pos >= queue.length) {
+      $('stage').innerHTML = '<div class="done"><h2>Сессия готова</h2><p>Вы прошли ' + sessionSize + ' карточек. Слова, которые вы не знали, появятся снова в следующей сессии.</p><button class="primary" type="button" id="again">Ещё 20 карточек</button></div>';
+      $('answer').hidden = true; $('m-count').textContent = sessionSize + ' из ' + sessionSize; $('m-bar').style.width = '100%';
+      $('again').onclick = function () { restoreStage(); buildSession(); };
+      return;
+    }
+    var c = queue[pos];
+    flipped = false;
+    var card = $('card'); card.classList.remove('flipped');
+    var front = state.dir === 'fr' ? frSide(c, true) : ruSide(c, true);
+    var back = state.dir === 'fr' ? ruSide(c, false) : frSide(c, false);
+    $('face-front').innerHTML = front; $('face-back').innerHTML = back;
+    $('answer').hidden = false; setAnswer(false);
+    var learned = selectedCards().filter(function (x) { return box(x) >= 3; }).length;
+    $('m-count').textContent = Math.min(done + 1, sessionSize) + ' из ' + sessionSize + ' · выучено ' + learned + ' из ' + total;
+    $('m-bar').style.width = (done / sessionSize * 100) + '%';
+  }
+  function setAnswer(on) { $('btn-no').disabled = !on; $('btn-yes').disabled = !on; }
+
+  function restoreStage() {
+    wQueue = []; // selection may have changed: rebuild the writing queue on the next word
+    $('stage').innerHTML = '<button class="card" id="card" type="button" aria-label="Перевернуть карточку"><div class="face front" id="face-front"></div><div class="face back" id="face-back"></div></button>';
+  }
+
+  function flip() {
+    var card = $('card'); if (!card) return;
+    flipped = !flipped; card.classList.toggle('flipped', flipped);
+    if (flipped) setAnswer(true);
+  }
+
+  function answer(knew) {
+    var c = queue[pos]; if (!c) return;
+    var k = keyOf(c), old = state.progress[k], p = { b: old ? old.b : -1, t: Date.now() };
+    // A word known on first sight counts as learned at once; a word you missed before climbs back step by step.
+    if (knew) { p.b = p.b < 0 ? 3 : Math.min(5, p.b + 1); done++; pos++; }
+    else {
+      p.b = 0;
+      queue.splice(pos, 1);
+      queue.splice(Math.min(pos + 3, queue.length), 0, c); // show it again a few cards later
+    }
+    state.progress[k] = p; save(); renderCard(); renderStats();
+  }
+
+
+  function renderStats() {
+    var pool = selectedCards(), kn = 0, le = 0, nw = 0;
+    all.forEach(function (c) { var b = box(c); if (b >= 3) kn++; else if (b >= 0) le++; else nw++; });
+    $('s-known').textContent = kn; $('s-learning').textContent = le; $('s-new').textContent = nw;
+    var html = sets.map(function (s) {
+      var on = !state.selected || state.selected.indexOf(s.id) !== -1;
+      var learned = s.cards.filter(function (c) { return box(c) >= 3; }).length;
+      var preview = s.cards.slice(0, 3).map(function (c) { return c.fr; }).join(', ');
+      return '<button class="set" type="button" data-set="' + s.id + '" aria-pressed="' + on + '">' +
+        '<span class="check" aria-hidden="true"></span>' +
+        '<span class="set-name"><b>' + esc(preview) + '</b><span>Набор ' + s.id + ' · ' + s.cards.length + ' слов</span></span>' +
+        '<span class="ring">' + learned + '/' + s.cards.length + '</span></button>';
+    }).join('');
+    $('sets').innerHTML = html;
+  }
+
+  function renderList() {
+    var q = $('q').value.trim().toLowerCase();
+    var items = q ? all.filter(function (c) { return (c.fr + ' ' + c.ru + ' ' + c.say).toLowerCase().indexOf(q) !== -1; }) : all;
+    var shown = items.slice(0, 200);
+    $('list').innerHTML = shown.length ? shown.map(function (c) {
+      return '<div class="item"><b lang="fr">' + esc(c.fr) + '</b><span class="ru">' + esc(c.ru) + '</span><span class="sm">' + esc(c.say) + (c.note ? ' ' + esc(c.note) : '') + '</span></div>';
+    }).join('') + (items.length > shown.length ? '<div class="empty">Показаны первые 200 из ' + items.length + '. Уточните поиск.</div>' : '')
+      : '<div class="empty">Ничего не найдено</div>';
+  }
+
+  function showView(name) {
+    ['study', 'sets', 'write', 'dict'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    if (name === 'write' && !wItem) nextWrite();
+    document.querySelectorAll('nav button').forEach(function (b) {
+      if (b.dataset.view === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    if (name === 'dict') renderList();
+    if (name === 'sets') renderStats();
+  }
+
+  // ---- Writing: show Russian, type French, check ----
+  var wQueue = [], wItem = null, wChecked = false, wRight = 0, wTotal = 0;
+  function norm(s, keepAccents) {
+    s = String(s).toLowerCase().replace(/[’`´]/g, "'").replace(/[.,!?¡¿;:«»"…\-–—]/g, ' ').replace(/'\s+/g, "'").replace(/\s+/g, ' ').trim();
+    if (!keepAccents) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
+    return s;
+  }
+  // "Enchanté(e)" -> ["Enchanté", "Enchantée"]; "Que ? / Quoi ?" -> each part
+  function answers(fr) {
+    var out = [];
+    fr.split(/\s+\/\s+/).concat(fr).forEach(function (p) {
+      out.push(p.replace(/\(([^)]*)\)/g, '$1'));
+      out.push(p.replace(/\([^)]*\)/g, ''));
+    });
+    return out;
+  }
+  function writeItems() {
+    var items = [];
+    selectedCards().forEach(function (c) {
+      var f = c.fr.split(/\s+\/\s+/), r = c.ru.split(/\s+\/\s+/);
+      if (f.length > 1 && f.length === r.length) f.forEach(function (p, i) { items.push({ fr: p, ru: r[i], card: c }); });
+      else items.push({ fr: c.fr, ru: c.ru, card: c });
+    });
+    return shuffle(items);
+  }
+  function nextWrite() {
+    if (!wQueue.length) wQueue = writeItems();
+    wItem = wQueue.shift() || null; wChecked = false;
+    var inp = $('w-in'); inp.value = ''; inp.className = ''; inp.readOnly = false;
+    $('w-res').innerHTML = ''; $('w-res').className = 'wres';
+    $('w-btn').textContent = 'Проверить';
+    $('w-ru').textContent = wItem ? wItem.ru : 'Выберите наборы во вкладке «Наборы»';
+    $('w-score').textContent = 'Верно ' + wRight + ' из ' + wTotal;
+  }
+  function checkWrite() {
+    if (!wItem) return;
+    var raw = $('w-in').value; if (!raw.trim()) { $('w-in').focus(); return; }
+    var acc = answers(wItem.fr), exact = false, close = false;
+    acc.forEach(function (a) { if (norm(a, true) === norm(raw, true)) exact = true; else if (norm(a) === norm(raw)) close = true; });
+    var ok = exact || close; wTotal++; if (ok) wRight++; wChecked = true;
+    var res = $('w-res'), c = wItem.card;
+    res.className = 'wres ' + (ok ? 'ok' : 'bad');
+    res.innerHTML = '<b>' + (exact ? 'Верно!' : close ? 'Верно, но проверьте акценты' : 'Неправильно') + '</b>' +
+      '<span class="fr" lang="fr">' + esc(wItem.fr) + '</span>' +
+      (c.say ? '<span class="sm">' + esc(c.say) + (c.note ? ' ' + esc(c.note) : '') + '</span>' : '') +
+      (ok ? '' : '<span class="sm">Вы написали: ' + esc(raw) + '</span>');
+    $('w-in').className = ok ? 'ok' : 'bad'; $('w-in').readOnly = true;
+    $('w-btn').textContent = 'Дальше'; $('w-btn').focus();
+    $('w-score').textContent = 'Верно ' + wRight + ' из ' + wTotal;
+  }
+  $('w-form').addEventListener('submit', function (e) { e.preventDefault(); if (wChecked) { nextWrite(); $('w-in').focus(); } else checkWrite(); });
+  $('w-skip').onclick = function () { nextWrite(); };
+  $('w-acc').innerHTML = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'ë', 'œ', "'"].map(function (ch) {
+    return '<button type="button" data-ch="' + esc(ch) + '">' + esc(ch) + '</button>';
+  }).join('');
+  $('w-acc').addEventListener('pointerdown', function (e) { if (e.target.closest('[data-ch]')) e.preventDefault(); }); // keep keyboard open
+  $('w-acc').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ch]'); if (!b || wChecked) return;
+    var inp = $('w-in'), s = inp.selectionStart == null ? inp.value.length : inp.selectionStart, en = inp.selectionEnd == null ? s : inp.selectionEnd;
+    inp.value = inp.value.slice(0, s) + b.dataset.ch + inp.value.slice(en);
+    inp.focus(); inp.setSelectionRange(s + 1, s + 1);
+  });
+
+  function setDir(d) {
+    state.dir = d; save();
+    $('dir-fr').setAttribute('aria-pressed', d === 'fr'); $('dir-ru').setAttribute('aria-pressed', d === 'ru');
+    if (sessionSize && pos < queue.length) renderCard();
+  }
+
+  // Events
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('#card')) { if (!justDragged) flip(); return; }
+    var go = e.target.closest('[data-go]'); if (go) { showView(go.dataset.go); return; }
+    var nv = e.target.closest('nav button'); if (nv) { showView(nv.dataset.view); return; }
+    var st = e.target.closest('.set');
+    if (st) {
+      var id = +st.dataset.set;
+      var sel = state.selected ? state.selected.slice() : sets.map(function (s) { return s.id; });
+      var i = sel.indexOf(id); if (i === -1) sel.push(id); else sel.splice(i, 1);
+      state.selected = sel.length === sets.length ? null : sel; save(); renderStats(); restoreStage(); buildSession();
+    }
+  });
+  $('btn-yes').onclick = function () { answer(true); };
+  $('btn-no').onclick = function () { answer(false); };
+  $('dir-fr').onclick = function () { setDir('fr'); };
+  $('dir-ru').onclick = function () { setDir('ru'); };
+  $('sel-all').onclick = function () { state.selected = null; save(); renderStats(); restoreStage(); buildSession(); };
+  $('sel-none').onclick = function () { state.selected = []; save(); renderStats(); restoreStage(); buildSession(); };
+  var resetArmed = false;
+  $('reset').onclick = function () {
+    if (!resetArmed) { resetArmed = true; this.textContent = 'Точно сбросить? Нажмите ещё раз'; var b = this; setTimeout(function () { resetArmed = false; b.textContent = 'Сбросить прогресс'; }, 4000); return; }
+    resetArmed = false; this.textContent = 'Сбросить прогресс'; state.progress = {}; state.resetAt = Date.now(); save(); renderStats(); restoreStage(); buildSession();
+  };
+  $('q').addEventListener('input', renderList);
+  document.addEventListener('keydown', function (e) {
+    if ($('view-study').hidden || e.target.tagName === 'INPUT') return;
+    if (e.key === ' ' && e.target.id !== 'card') { e.preventDefault(); flip(); }
+    if (flipped && (e.key === 'ArrowRight' || e.key === '2')) answer(true);
+    if (flipped && (e.key === 'ArrowLeft' || e.key === '1')) answer(false);
+  });
+  // Swipe the card: right = знаю, left = не знаю. The card follows the finger and shows a label.
+  var stageEl = $('stage'), drag = null, justDragged = false, THR = 90;
+  stageEl.addEventListener('pointerdown', function (e) {
+    if (!e.target.closest('#card') || pos >= queue.length) return;
+    drag = { x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId, moving: false };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moving) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+      drag.moving = true; stageEl.style.transition = 'none';
+    }
+    drag.dx = dx;
+    stageEl.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 25) + 'deg)';
+    stageEl.dataset.swipe = Math.abs(dx) > THR ? (dx > 0 ? 'yes' : 'no') : '';
+  });
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var d = drag; drag = null; if (!d.moving) return;
+    justDragged = true; setTimeout(function () { justDragged = false; }, 80);
+    stageEl.style.transition = 'transform .22s ease';
+    if (Math.abs(d.dx) > THR && e.type !== 'pointercancel') {
+      var knew = d.dx > 0;
+      stageEl.style.transform = 'translateX(' + (knew ? 1 : -1) * (window.innerWidth + 100) + 'px) rotate(' + (knew ? 18 : -18) + 'deg)';
+      setTimeout(function () {
+        stageEl.style.transition = 'none'; stageEl.style.transform = ''; stageEl.dataset.swipe = '';
+        answer(knew);
+      }, 200);
+    } else { stageEl.style.transform = ''; stageEl.dataset.swipe = ''; }
+  }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  load();
+  initCloud();
+  setDir(state.dir);
+  fetch('cards.json').then(function (r) { return r.json(); }).then(function (data) {
+    sets = data;
+    sets.forEach(function (s) { s.cards.forEach(function (c) { c.set = s.id; all.push(c); }); });
+    $('m-count').textContent = '';
+    renderStats(); buildSession();
+  }).catch(function () {
+    $('m-count').textContent = 'Не удалось загрузить слова. Обновите страницу.';
+  });
+})();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
+</script>
+</body>
+</html>
