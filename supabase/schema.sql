@@ -7,6 +7,12 @@ create table if not exists public.progress (
   updated_at timestamptz not null default now()
 );
 
+-- New Supabase projects don't give the API roles access to new tables by default.
+-- Signed-in users need these; the policies below still limit each one to their own row.
+grant usage on schema public to authenticated;
+grant select, insert, update on table public.progress to authenticated;
+revoke all on table public.progress from anon;
+
 -- Each signed-in user can read and write only their own row.
 alter table public.progress enable row level security;
 
