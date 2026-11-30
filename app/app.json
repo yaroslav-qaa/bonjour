@@ -8,6 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "com.yaroslavqaa.bonjour",
       "config": {
         "usesNonExemptEncryption": false
@@ -50,7 +51,8 @@
           "photosPermission": "Bonjour открывает фото, чтобы сделать из них карточки со словами.",
           "cameraPermission": "Bonjour использует камеру, чтобы сфотографировать страницу со словами."
         }
-      ]
+      ],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ]
   }
 }

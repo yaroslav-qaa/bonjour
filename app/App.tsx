@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reschedule } from './src/notify';
 import { TIPS, TipOverlay } from './src/onboarding';
@@ -35,9 +35,23 @@ export default function App() {
       <StoreProvider>
         <BillingProvider>
           <Main />
+          <PortraitOnly />
         </BillingProvider>
       </StoreProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Phones use the app upright only. The installed apps are locked to portrait; in a phone browser turned sideways this covers the app. */
+function PortraitOnly() {
+  const c = useColors();
+  const { width, height } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width <= height || height >= 500) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.rotate, { backgroundColor: c.bg }]} accessibilityViewIsModal>
+      <Ionicons name="phone-portrait-outline" size={44} color={c.accent} />
+      <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>Поверните телефон</Text>
+    </View>
   );
 }
 
@@ -171,6 +185,7 @@ function Main() {
 }
 
 const styles = StyleSheet.create({
+  rotate: { alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 100 },
   root: { flex: 1, overflow: 'hidden' },
   main: { flex: 1 },
   hidden: { display: 'none' },

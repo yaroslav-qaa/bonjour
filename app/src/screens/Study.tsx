@@ -144,20 +144,16 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const front = state.dir === 'fr' ? 'fr' : 'ru';
   const back = state.dir === 'fr' ? 'ru' : 'fr';
 
-  const side = (which: 'fr' | 'ru', hint: boolean) =>
+  const side = (which: 'fr' | 'ru') =>
     which === 'fr' ? (
       <>
-        <Pressable accessibilityLabel="Произнести" onPress={() => card && sayFrench(card.fr)} style={[styles.speak, { backgroundColor: c.soft }]} hitSlop={8}>
-          <Ionicons name="volume-high" size={22} color={c.accent} />
-        </Pressable>
         <Text style={[styles.word, { color: c.ink }]}>{card?.fr}</Text>
         {card?.say ? <Text style={[styles.say, { color: c.accent }]}>{card.say}</Text> : null}
-        {!hint && card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
+        {card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
       </>
     ) : (
       <>
         <Text style={[styles.word, { color: c.ink }]}>{card?.ru}</Text>
-        {!hint && card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
       </>
     );
 
@@ -202,14 +198,19 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
               style={StyleSheet.absoluteFill}
             >
               <Animated.View style={[styles.face, shadow, { backgroundColor: c.surface, borderColor: c.line, transform: [{ perspective: 1400 }, { rotateY: rotateFront }] }]}>
-                {side(front, true)}
+                {side(front)}
               </Animated.View>
               <Animated.View style={[styles.face, shadow, { backgroundColor: c.surface, borderColor: c.line, transform: [{ perspective: 1400 }, { rotateY: rotateBack }] }]}>
-                {side(back, false)}
+                {side(back)}
               </Animated.View>
             </Pressable>
-            <Animated.Text style={[styles.stamp, styles.stampYes, { color: c.accent, borderColor: c.accent, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
-            <Animated.Text style={[styles.stamp, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
+            {(front === 'fr') !== flipped ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Произнести" onPress={() => sayFrench(card.fr)} style={[styles.speak, { backgroundColor: c.soft }]} hitSlop={8}>
+                <Ionicons name="volume-high" size={22} color={c.accent} />
+              </Pressable>
+            ) : null}
+            <Animated.Text style={[styles.stamp, { pointerEvents: 'none' }, styles.stampYes, { color: c.accent, borderColor: c.accent, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
+            <Animated.Text style={[styles.stamp, { pointerEvents: 'none' }, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
           </Animated.View>
         </View>
         <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
