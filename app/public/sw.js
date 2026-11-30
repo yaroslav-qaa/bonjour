@@ -1,7 +1,7 @@
 // Bonjour web app: works offline after the first visit.
 // Pages are fetched fresh when online (so updates arrive at once) and from the cache when offline.
 // Build files have content hashes in their names, so they are cached for good.
-var CACHE = 'bonjour-web-2';
+var CACHE = 'bonjour-web-3';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', 'manifest.webmanifest', 'icon-192.png']); }).then(function () { return self.skipWaiting(); }));
 });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
       var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('./', copy); });
       return res;
     }).catch(function () { return caches.match('./'); }));

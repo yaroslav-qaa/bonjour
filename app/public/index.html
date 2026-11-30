@@ -27,8 +27,31 @@
     <div id="root"></div>
     <script>
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+        window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {}); });
       }
+      // Always run the newest version: when the app opens or comes back to the screen,
+      // ask the server which build is current and reload if it differs from the one running.
+      (function () {
+        var re = /_expo\/static\/js\/web\/index-[a-f0-9]+\.js/;
+        var running = function () { var m = document.documentElement.innerHTML.match(re); return m && m[0]; };
+        var busy = false;
+        function check() {
+          if (busy || !navigator.onLine) return;
+          busy = true;
+          fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+              var latest = (html.match(re) || [])[0];
+              var now = running();
+              if (latest && now && latest !== now) location.reload();
+            })
+            .catch(function () {})
+            .then(function () { busy = false; });
+          navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (r) { r && r.update(); }).catch(function () {});
+        }
+        window.addEventListener('load', function () { setTimeout(check, 1500); });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+      })();
     </script>
   </body>
 </html>
