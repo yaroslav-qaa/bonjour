@@ -43,14 +43,15 @@
             .then(function (html) {
               var latest = (html.match(re) || [])[0];
               var now = running();
-              if (latest && now && latest !== now) location.reload();
+              if (latest && now && latest !== now && document.visibilityState === 'visible') location.reload();
             })
             .catch(function () {})
             .then(function () { busy = false; });
           navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(function (r) { r && r.update(); }).catch(function () {});
         }
-        window.addEventListener('load', function () { setTimeout(check, 1500); });
-        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+        // Wait a few seconds first, so a sign-in that is being renewed right then is saved before any reload.
+        window.addEventListener('load', function () { setTimeout(check, 4000); });
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') setTimeout(check, 4000); });
       })();
     </script>
   </body>

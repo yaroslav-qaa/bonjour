@@ -215,7 +215,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return error ? { ok: false, error: authError(error) } : { ok: true };
   }, []);
   // Signing out keeps the progress on this device; it just stops syncing.
-  const signOut = useCallback(async () => { await supabase?.auth.signOut(); }, []);
+  // Only this device: the default ('global') would also log out every other phone and browser of this account.
+  const signOut = useCallback(async () => { await supabase?.auth.signOut({ scope: 'local' }); }, []);
   const deleteAccount = useCallback(async () => {
     if (!supabase) return null;
     const { error } = await supabase.rpc('delete_my_account');
