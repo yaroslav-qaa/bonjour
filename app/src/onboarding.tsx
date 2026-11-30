@@ -52,6 +52,14 @@ export const TIPS: Record<string, Tip> = {
     ],
     button: 'Понятно',
   },
+  tests: {
+    title: 'Тесты',
+    points: [
+      { icon: 'school-outline', text: 'Тест к каждому уроку учебника' },
+      { icon: 'trophy-outline', text: '80% верных, и урок пройден' },
+    ],
+    button: 'Понятно',
+  },
   dict: {
     title: 'Словарь',
     points: [{ icon: 'search-outline', text: 'Поиск на двух языках' }],

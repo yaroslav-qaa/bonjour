@@ -11,6 +11,7 @@ import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
 import { SetsScreen } from './src/screens/Sets';
 import { StudyScreen, type Review } from './src/screens/Study';
+import { TestsScreen } from './src/screens/Tests';
 import { WelcomeScreen } from './src/screens/Welcome';
 import { WriteScreen } from './src/screens/Write';
 import { BillingProvider, billingConfigured, useBilling } from './src/billing';
@@ -18,14 +19,15 @@ import { PaywallScreen } from './src/screens/Paywall';
 import { StoreProvider, useStore } from './src/store';
 import { shadow, useColors } from './src/theme';
 
-type Tab = 'study' | 'progress' | 'sets' | 'write' | 'dict';
+type Tab = 'study' | 'progress' | 'sets' | 'write' | 'tests' | 'dict';
 type Screen = Tab | 'import' | 'account';
 
-const TABS: { id: Tab; label: string; icon: 'layers' | 'stats-chart' | 'albums' | 'create' | 'book' }[] = [
+const TABS: { id: Tab; label: string; icon: 'layers' | 'stats-chart' | 'albums' | 'create' | 'school' | 'book' }[] = [
   { id: 'study', label: 'Учить', icon: 'layers' },
   { id: 'progress', label: 'Прогресс', icon: 'stats-chart' },
   { id: 'sets', label: 'Наборы', icon: 'albums' },
   { id: 'write', label: 'Письмо', icon: 'create' },
+  { id: 'tests', label: 'Тесты', icon: 'school' },
   { id: 'dict', label: 'Словарь', icon: 'book' },
 ];
 
@@ -117,6 +119,10 @@ function Main() {
       ) : null}
       {screen === 'import' ? <ImportScreen onBack={() => setScreen('sets')} onSaved={() => setScreen('sets')} /> : null}
       {screen === 'write' ? <WriteScreen /> : null}
+      {/* Tests stay mounted so a test in progress survives switching tabs. */}
+      <View style={[styles.main, screen !== 'tests' && styles.hidden]}>
+        <TestsScreen active={screen === 'tests'} />
+      </View>
       {screen === 'dict' ? <DictionaryScreen /> : null}
     </>
   );
