@@ -23,11 +23,10 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-## Navigation & Routing
+## Navigation
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- This app does not use Expo Router: `App.tsx` switches between screens in `src/screens/` with a bottom tab bar. Keep it that way unless the app grows deep navigation.
+- Pure learning logic lives in `src/logic.ts` and is tested with `npm test` (Node's test runner, files in `test/`).
 
 ## Building with EAS
 

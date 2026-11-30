@@ -1,25 +1,47 @@
 {
   "expo": {
-    "name": "app",
-    "slug": "app",
+    "name": "Bonjour",
+    "slug": "bonjour",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/icon-512.png",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yaroslavqaa.bonjour"
     },
     "android": {
+      "package": "com.yaroslavqaa.bonjour",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#fff0f5",
+        "foregroundImage": "./assets/icon-512.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "scheme": "bonjour",
+    "splash": {
+      "image": "./assets/icon-512.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#fff0f5"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#e0457b"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Bonjour открывает фото, чтобы сделать из них карточки со словами.",
+          "cameraPermission": "Bonjour использует камеру, чтобы сфотографировать страницу со словами."
+        }
+      ]
+    ]
   }
 }

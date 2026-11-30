@@ -50,11 +50,11 @@ export function toBlocks(files: InputFile[], text?: string): Block[] {
     } else if (type.startsWith('text/')) {
       blocks.push({ type: 'document', source: { type: 'text', media_type: 'text/plain', data: Buffer.from(f.data, 'base64').toString('utf8') } });
     } else {
-      throw new InputError(`Unsupported file type: ${f.mediaType}. Use a photo (JPEG, PNG, WebP), a PDF or a text file.`);
+      throw new InputError(`Этот тип файла не подходит (${f.mediaType}). Нужно фото (JPEG, PNG, WebP), PDF или текстовый файл.`);
     }
   }
   if (text?.trim()) blocks.push({ type: 'document', source: { type: 'text', media_type: 'text/plain', data: text } });
-  if (!blocks.length) throw new InputError('Nothing to read: send at least one file or some text.');
+  if (!blocks.length) throw new InputError('Нечего читать: добавьте хотя бы один файл.');
   blocks.push({ type: 'text', text: 'Make flashcards from this.' });
   return blocks;
 }
@@ -70,8 +70,8 @@ export async function extractCards(client: Anthropic, files: InputFile[], text?:
     output_config: { format: betaZodOutputFormat(ImportResult) },
     ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
   });
-  if (response.stop_reason === 'refusal') throw new InputError('The file could not be processed. Try another photo or document.');
-  if (response.stop_reason === 'max_tokens') throw new InputError('Too many words on one upload. Split the document into smaller parts.');
-  if (!response.parsed_output) throw new Error('The model returned no cards.');
+  if (response.stop_reason === 'refusal') throw new InputError('Не получилось обработать файл. Попробуйте другое фото или документ.');
+  if (response.stop_reason === 'max_tokens') throw new InputError('Слишком много слов за один раз. Разделите документ на части.');
+  if (!response.parsed_output) throw new Error('Сервис не вернул карточки.');
   return response.parsed_output;
 }

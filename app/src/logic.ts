@@ -88,7 +88,8 @@ export function learnedOn(days: Days, k: string): number {
 /** Count an answer in today's stats; a word that crosses LEARNED_AT counts as learned today. */
 export function trackDay(days: Days, before: number, after: number, now: Date): Days {
   const k = dayKey(now);
-  const d = { l: 0, a: 0, ...days[k] };
+  const prev = days[k];
+  const d = { l: prev?.l ?? 0, a: prev?.a ?? 0 };
   d.a += 1;
   if (before < LEARNED_AT && after >= LEARNED_AT) d.l += 1;
   return { ...days, [k]: d };

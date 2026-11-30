@@ -1,20 +1,99 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { reschedule } from './src/notify';
+import { DictionaryScreen } from './src/screens/Dictionary';
+import { ImportScreen } from './src/screens/Import';
+import { ProgressScreen } from './src/screens/Progress';
+import { SetsScreen } from './src/screens/Sets';
+import { StudyScreen, type Review } from './src/screens/Study';
+import { WriteScreen } from './src/screens/Write';
+import { StoreProvider, useStore } from './src/store';
+import { useColors } from './src/theme';
+
+type Tab = 'study' | 'progress' | 'sets' | 'write' | 'dict';
+type Screen = Tab | 'import';
+
+const TABS: { id: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: 'study', label: 'Учить', icon: 'school-outline' },
+  { id: 'progress', label: 'Прогресс', icon: 'flame-outline' },
+  { id: 'sets', label: 'Наборы', icon: 'albums-outline' },
+  { id: 'write', label: 'Письмо', icon: 'create-outline' },
+  { id: 'dict', label: 'Словарь', icon: 'search-outline' },
+];
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
+    <SafeAreaProvider>
+      <StoreProvider>
+        <Main />
+      </StoreProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Main() {
+  const c = useColors();
+  const scheme = useColorScheme();
+  const insets = useSafeAreaInsets();
+  const { ready, state } = useStore();
+  const [screen, setScreen] = useState<Screen>('study');
+  const [review, setReview] = useState<Review | null>(null);
+  const clearReview = useCallback(() => setReview(null), []);
+
+  // Keep the next two weeks of reminders in line with today's progress.
+  const { reminders, days, goal } = state;
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => { reschedule(reminders.on, reminders.times, days, goal).catch(() => {}); }, 1500);
+    return () => clearTimeout(t);
+  }, [ready, reminders, days, goal]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active' && ready) reschedule(reminders.on, reminders.times, days, goal).catch(() => {});
+    });
+    return () => sub.remove();
+  }, [ready, reminders, days, goal]);
+
+  const tab: Tab = screen === 'import' ? 'sets' : screen;
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.bg, paddingTop: insets.top }]}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <View style={styles.main}>
+        {/* Study stays mounted so a session survives switching tabs. */}
+        <View style={[styles.main, screen !== 'study' && styles.hidden]}>
+          <StudyScreen review={review} onReviewTaken={clearReview} go={setScreen} />
+        </View>
+        {screen === 'progress' ? <ProgressScreen /> : null}
+        {screen === 'sets' ? (
+          <SetsScreen onImport={() => setScreen('import')} onReview={(r) => { setReview(r); setScreen('study'); }} />
+        ) : null}
+        {screen === 'import' ? <ImportScreen onBack={() => setScreen('sets')} onSaved={() => setScreen('sets')} /> : null}
+        {screen === 'write' ? <WriteScreen /> : null}
+        {screen === 'dict' ? <DictionaryScreen /> : null}
+      </View>
+      <View style={[styles.nav, { backgroundColor: c.surface, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
+        {TABS.map((t) => {
+          const on = tab === t.id;
+          return (
+            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setScreen(t.id)} style={styles.navBtn}>
+              <Ionicons name={t.icon} size={22} color={on ? c.ink : c.muted} />
+              <Text style={{ fontSize: 11, fontWeight: '600', color: on ? c.ink : c.muted }}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  root: { flex: 1, overflow: 'hidden' },
+  main: { flex: 1 },
+  hidden: { display: 'none' },
+  nav: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 6 },
+  navBtn: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
 });

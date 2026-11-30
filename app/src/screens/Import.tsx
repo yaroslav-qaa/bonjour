@@ -1,0 +1,196 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as DocumentPicker from 'expo-document-picker';
+import { File } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { importConfigured, makeCards, type UploadFile } from '../importApi';
+import { cleanImported, plural, type Card } from '../logic';
+import { useStore } from '../store';
+import { useColors } from '../theme';
+import { Button, SectionTitle } from '../ui';
+
+const MAX_FILES = 10;
+
+/** File contents as base64. On phones through expo-file-system; in the web preview through the browser. */
+async function readBase64(uri: string): Promise<string> {
+  if (uri.startsWith('data:')) return uri.slice(uri.indexOf(',') + 1);
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(uri)).blob();
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).slice(String(r.result).indexOf(',') + 1));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+  return new File(uri).base64();
+}
+
+export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
+  const { allCards, addSet } = useStore();
+  const c = useColors();
+  const [files, setFiles] = useState<UploadFile[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [title, setTitle] = useState('');
+  const [cards, setCards] = useState<Card[] | null>(null);
+
+  const add = (more: UploadFile[]) => setFiles((f) => [...f, ...more].slice(0, MAX_FILES));
+
+  const fromCamera = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) { Alert.alert('Нет доступа к камере', 'Разрешите камеру для Bonjour в настройках телефона.'); return; }
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6, base64: true });
+    if (!r.canceled) add(r.assets.filter((a) => a.base64).map((a, i) => ({ name: a.fileName ?? 'photo-' + i + '.jpg', mediaType: 'image/jpeg', data: a.base64!, preview: a.uri })));
+  };
+  const fromPhotos = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: true, allowsMultipleSelection: true, selectionLimit: MAX_FILES });
+    if (!r.canceled) add(r.assets.filter((a) => a.base64).map((a, i) => ({ name: a.fileName ?? 'image-' + i + '.jpg', mediaType: 'image/jpeg', data: a.base64!, preview: a.uri })));
+  };
+  const fromFiles = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'text/plain', 'image/jpeg', 'image/png', 'image/webp'], multiple: true, copyToCacheDirectory: true });
+    if (r.canceled) return;
+    try {
+      const picked = await Promise.all(r.assets.map(async (a) => ({
+        name: a.name,
+        mediaType: a.mimeType ?? (a.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'text/plain'),
+        data: await readBase64(a.uri),
+        preview: a.mimeType?.startsWith('image/') ? a.uri : undefined,
+      })));
+      add(picked);
+    } catch {
+      setError('Не удалось прочитать файл.');
+    }
+  };
+
+  const run = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const r = await makeCards(files);
+      const clean = cleanImported(r.cards);
+      if (!clean.length) { setError('Не нашёл французских слов. Попробуйте фото почётче или другой файл.'); return; }
+      setTitle(r.title);
+      setCards(clean);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Что-то пошло не так.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const save = () => {
+    if (!cards?.length) return;
+    // Words that are also in other sets share their progress (same French + Russian).
+    const known = cards.length - cleanImported(cards, allCards).length;
+    addSet(title, cards);
+    Alert.alert('Набор сохранён', plural(cards.length, 'слово', 'слова', 'слов') + ' в наборе «' + (title.trim() || 'Мой набор') + '».' +
+      (known ? ' ' + plural(known, 'слово уже было', 'слова уже были', 'слов уже были') + ' в других наборах, прогресс по ним общий.' : ''));
+    onSaved();
+  };
+
+  return (
+    <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
+      <Pressable onPress={onBack} accessibilityRole="button" style={styles.back} hitSlop={8}>
+        <Ionicons name="chevron-back" size={20} color={c.accent} />
+        <Text style={{ color: c.accent, fontWeight: '600', fontSize: 16 }}>Наборы</Text>
+      </Pressable>
+      <Text style={[styles.h1, { color: c.ink }]}>Слова из фото или документа</Text>
+
+      {!cards ? (
+        <>
+          <Text style={{ color: c.muted, fontSize: 15 }}>
+            Сфотографируйте страницу учебника, список слов или выберите PDF / текстовый файл. Я найду французские слова и сделаю карточки с переводом и произношением.
+          </Text>
+          {!importConfigured ? (
+            <Text style={[styles.err, { backgroundColor: c.noBg, color: c.noFg }]}>
+              Сервис импорта ещё не подключён: в сборке не задан адрес EXPO_PUBLIC_IMPORT_URL.
+            </Text>
+          ) : null}
+          <View style={styles.pickers}>
+            <Picker icon="camera-outline" label="Камера" onPress={fromCamera} />
+            <Picker icon="image-outline" label="Фото" onPress={fromPhotos} />
+            <Picker icon="document-text-outline" label="Файл" onPress={fromFiles} />
+          </View>
+
+          {files.length ? (
+            <>
+              <SectionTitle>Выбрано: {files.length}</SectionTitle>
+              <View style={{ gap: 8 }}>
+                {files.map((f, i) => (
+                  <View key={i} style={[styles.file, { backgroundColor: c.surface }]}>
+                    {f.preview ? <Image source={{ uri: f.preview }} style={styles.thumb} /> : <Ionicons name="document-text-outline" size={28} color={c.muted} />}
+                    <Text style={{ color: c.ink, flex: 1 }} numberOfLines={1}>{f.name}</Text>
+                    <Pressable onPress={() => setFiles(files.filter((_, j) => j !== i))} accessibilityLabel={'Убрать ' + f.name} hitSlop={8}>
+                      <Ionicons name="close" size={22} color={c.muted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+              <Button title={busy ? 'Читаю…' : 'Сделать карточки'} onPress={run} disabled={busy || !importConfigured} style={{ marginTop: 14 }} />
+              {busy ? (
+                <View style={styles.busy}>
+                  <ActivityIndicator color={c.accent} />
+                  <Text style={{ color: c.muted }}>Обычно это занимает 20–60 секунд.</Text>
+                </View>
+              ) : null}
+            </>
+          ) : null}
+          {error ? <Text style={[styles.err, { backgroundColor: c.noBg, color: c.noFg }]}>{error}</Text> : null}
+        </>
+      ) : (
+        <>
+          <Text style={{ color: c.muted, fontSize: 15 }}>
+            Нашёл {plural(cards.length, 'слово', 'слова', 'слов')}. Уберите лишнее и сохраните набор.
+          </Text>
+          <SectionTitle>Название набора</SectionTitle>
+          <TextInput value={title} onChangeText={setTitle} placeholder="Мой набор" placeholderTextColor={c.muted}
+            style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: c.line }]} />
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
+            <Button title="Сохранить набор" onPress={save} disabled={!cards.length} style={{ flex: 1 }} />
+            <Button title="Заново" kind="ghost" onPress={() => { setCards(null); setFiles([]); }} />
+          </View>
+          <SectionTitle>Слова</SectionTitle>
+          <View style={{ gap: 6 }}>
+            {cards.map((x, i) => (
+              <View key={i} style={[styles.file, { backgroundColor: c.surface }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ color: c.ink, fontWeight: '700', fontSize: 16 }}>{x.fr}</Text>
+                  <Text style={{ color: c.ink }}>{x.ru}</Text>
+                  {x.say || x.note ? <Text style={{ color: c.muted, fontSize: 13 }}>{[x.say, x.note].filter(Boolean).join(' ')}</Text> : null}
+                </View>
+                <Pressable onPress={() => setCards(cards.filter((_, j) => j !== i))} accessibilityLabel={'Убрать ' + x.fr} hitSlop={8}>
+                  <Ionicons name="close" size={22} color={c.muted} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+function Picker({ icon, label, onPress }: { icon: 'camera-outline' | 'image-outline' | 'document-text-outline'; label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.picker, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
+      <Ionicons name={icon} size={28} color={c.accent} />
+      <Text style={{ color: c.ink, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { padding: 16, paddingBottom: 40, gap: 6 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 6 },
+  h1: { fontSize: 24, fontWeight: '700', marginBottom: 4 },
+  pickers: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  picker: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 18, borderRadius: 16, borderWidth: 1 },
+  file: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 10 },
+  thumb: { width: 44, height: 44, borderRadius: 8 },
+  busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
+  err: { borderRadius: 12, padding: 12, marginTop: 12, fontSize: 14 },
+  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+});
