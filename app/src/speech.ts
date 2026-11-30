@@ -2,16 +2,10 @@ import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 import { tell } from './dialog';
+import { audioKey, speakable } from './say';
+import recorded from './data/audio.json';
 
-/** Text the French voice should read: "Enchanté(e)" -> "Enchanté", "A / B" -> "A, B". */
-export function speakable(fr: string): string {
-  return fr
-    .replace(/\((e|le|ne|te|se|s|x)\)/gi, '')
-    .replace(/[()]/g, '')
-    .replace(/\s+\/\s+/g, ', ')
-    .replace(/\.\.\./g, '')
-    .trim();
-}
+export { speakable } from './say';
 
 // In the browser the speech engine is used directly, so that:
 // - a French voice is chosen explicitly (otherwise some browsers read with the default English voice);
@@ -50,6 +44,25 @@ export function canSpeakFrench(): boolean {
   return !!frVoice || web.getVoices().length === 0; // voices may still be loading
 }
 
+// Preset words have recorded audio (public/audio, made by scripts/make_audio.py). It plays through one
+// <audio> element, which on iPhone also sounds with the silent switch on and needs no device voice.
+const RECORDED = new Set<string>(recorded as string[]);
+let player: HTMLAudioElement | undefined;
+
+/** Plays the recorded file for this text if there is one; false means use the device voice. */
+function playRecorded(fr: string, slow: boolean): boolean {
+  const key = audioKey(fr);
+  if (!RECORDED.has(key) || typeof Audio === 'undefined') return false;
+  if (web?.speaking) web.cancel();
+  const a = player ?? (player = new Audio());
+  a.pause();
+  a.src = 'audio/' + key + '.mp3';
+  a.defaultPlaybackRate = a.playbackRate = slow ? 0.7 : 1;
+  (a as unknown as { preservesPitch?: boolean }).preservesPitch = true;
+  a.play().catch(() => sayWithVoice(fr, slow));
+  return true;
+}
+
 /** Say a French word or phrase; slow is for dictation. */
 export function sayFrench(fr: string, slow = false) {
   const text = speakable(fr);
@@ -60,6 +73,13 @@ export function sayFrench(fr: string, slow = false) {
   }
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
   if (session && session.type !== 'playback') session.type = 'playback';
+  if (playRecorded(fr, slow)) return;
+  sayWithVoice(fr, slow);
+}
+
+function sayWithVoice(fr: string, slow: boolean) {
+  if (!web) return;
+  const text = speakable(fr);
   if (!frVoice) pickVoice();
   if (!canSpeakFrench()) { tell('Нет французского голоса', 'Добавьте французский голос в настройках устройства.'); return; }
   if (web.speaking || web.pending) web.cancel();

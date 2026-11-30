@@ -13,7 +13,9 @@ self.addEventListener('activate', function (e) {
 });
 self.addEventListener('fetch', function (e) {
   var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  var url = new URL(req.url);
+  // Recorded audio goes straight to the network: iPhone Safari plays media badly from a service worker.
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.indexOf('/audio/') >= 0) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
       var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('./', copy); });

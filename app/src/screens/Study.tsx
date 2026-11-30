@@ -204,13 +204,16 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
                 {side(back)}
               </Animated.View>
             </Pressable>
+            {/* Stamps only show while swiping; they sit under the speaker and never take taps. */}
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <Animated.Text style={[styles.stamp, styles.stampYes, { color: c.accent, borderColor: c.accent, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
+              <Animated.Text style={[styles.stamp, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
+            </View>
             {(front === 'fr') !== flipped ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Произнести" onPress={() => sayFrench(card.fr)} style={[styles.speak, { backgroundColor: c.soft }]} hitSlop={8}>
                 <Ionicons name="volume-high" size={22} color={c.accent} />
               </Pressable>
             ) : null}
-            <Animated.Text style={[styles.stamp, { pointerEvents: 'none' }, styles.stampYes, { color: c.accent, borderColor: c.accent, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
-            <Animated.Text style={[styles.stamp, { pointerEvents: 'none' }, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
           </Animated.View>
         </View>
         <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
