@@ -30,14 +30,19 @@ For each card:
 - fr: the French word or phrase. Give nouns with their article (Le/La/L'/Les). For an adjective with a feminine form write it like "Content(e)" or "Heureux / Heureuse".
 - ru: a natural Russian translation.
 - say: the pronunciation in Cyrillic, following the rules below.
-- note: one short hint in Russian in parentheses about silent letters, nasal sounds or usage, like "(«t» на конце не читается)". Empty string if nothing is worth noting.
+- note: one short hint in Russian in parentheses about silent letters, nasal sounds, a voiced final consonant or usage, like "(«t» на конце не читается)" or "(«ge» на конце = «ж», не «ш»)". Empty string if nothing is worth noting.
 
 Cyrillic pronunciation rules (follow them exactly):
-- la = "ла" (never "ля"); le, de, je, ce, me, ne, que = "лё", "дё", "жё", "сё", "мё", "нё", "кё"; les, des, mes, ces = "лэ", "дэ", "мэ", "сэ".
-- é, è, ê, ai, ei, et = "э" (after a consonant write "э", not "е": "мэзон", "лэ", "тэ").
-- u = "ю" ("тю", "рю", "жюп"); ou = "у"; oi = "уа"; eu, œu = "ё"; au, eau = "о"; ill after a vowel = "й"; gn = "нь"; ch = "ш"; j and g before e/i = "ж"; qu = "к"; h is silent.
-- Nasal vowels: an, en, am, em = "ан" ("ам" before b or p); on, om = "он"; in, ain, ein, im, un = "эн"; ien = "ьен"; oin = "уэн".
-- Silent final letters are not written. Elision and liaison are written together: "L'école" = "Лэколь", "Les enfants" = "Лэзанфан", "Vous êtes" = "Вузэт".
+- la = "ла" (never "ля"); le, de, je, ce, me, ne, que, te, se = "лё", "дё", "жё", "сё", "мё", "нё", "кё", "тё", "сё"; les, des, mes, tes, ses, ces = "лэ", "дэ", "мэ", "тэ", "сэ", "сэ".
+- é, è, ê, ai, ei, -et, -er, -ez = "э". After a consonant always write "э", never "е" ("мэзон", "экспликэ", "юнивэрситэ"). Write "е" only after "ь" or "й" ("рьен", "пье").
+- u = "ю"; ou = "у"; oi = "уа"; eu, œu = "ё"; au, eau = "о"; ill = "ий" after i and "й" after other vowels ("фий", "травай", "жюийе"); gn = "нь"; ch = "ш"; j, and g before e/i/y = "ж"; qu = "к"; h is silent.
+- Nasal vowels: an, en, am, em = "ан"; on, om = "он"; in, ain, ein, im, un, um = "эн"; ien = "ьен"; oin = "уэн". Before b or p write "м" instead of "н": "ам", "ом", "эм" ("Комбьен", "Сэптамбр", "Эмпортан").
+- A nasal followed by a vowel in liaison loses its nasal sound and links: "Bon appétit" = "Бонапэти", "Un ami" = "Энами", "Mon enfant" = "Монанфан".
+- Final consonants: usually silent (-s, -t, -d, -x, -z, -p, -e), except c, r, f, l (and -er/-ez = "э"). Verb ending -ent is silent ("ils parlent" = "Иль парль"). Keep a final nasal "н" ("Le pantalon" = "Лё панталон").
+- No final devoicing. A final б, в, г, д, ж, з keeps its voice ("Руж", "Роз", "Роб", "Малад", "Ливр"). Never write it as п, ф, к, т, ш, с, and say so in note, like "(«ge» на конце = «ж», не «ш»)". Words spelled with a voiceless final keep it ("Сэт", "Шэф", "Сак").
+- Liaison and enchaînement are written together: a pronounced final consonant moves to the next word's vowel. "Les enfants" = "Лэзанфан", "Vous êtes" = "Вузэт", "Il est" = "Илэ", "Il a" = "Ила", "Quelle heure" = "Кэлёр", "Quel âge" = "Кэлаж". Elision too: "L'école" = "Лэколь". No liaison before h aspiré ("Les héros" = "Лэ эро").
+- Feminine forms: for "Word(e)" give both forms when the sound differs: "Vert(e)" = "Вэр / Вэрт", "Gris(e)" = "Гри / Гриз", "Français(e)" = "Франсэ / Франсэз". If they sound the same, give one ("Ami(e)" = "Ами").
+- Stress is always on the last pronounced syllable; do not mark it.
 - Transcribe every word: "Une chemise" = "Юн шмиз", "Un pull" = "Эн пюль".
 - Start with a capital letter. For "A / B" give both parts: "Лё пэр / Ла мэр".
 Examples: "Bonjour" = "Бонжур", "La pomme" = "Ла пом", "Le chien" = "Лё шьен", "Septembre" = "Сэптамбр", "Cinq" = "Сэнк", "Le pain" = "Лё пэн", "L'ordinateur" = "Лординатёр", "Le jus" = "Лё жю", "S'il vous plaît" = "Силь ву плэ", "Le pantalon" = "Лё панталон" (keep the final nasal "н"), "Porter" = "Портэ" (-er, -ez, -et = "э").
