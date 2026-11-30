@@ -1,5 +1,6 @@
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { bestStreak, dayKey, learnedOn, LEARNED_AT, plural, step, streak } from '../logic';
+import { formatDate, useBilling } from '../billing';
 import { askPermission } from '../notify';
 import { accountsConfigured } from '../supabase';
 import { useStore } from '../store';
@@ -13,6 +14,7 @@ const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
   const { state, allCards, sets, account, sync, setGoal, setReminders, setOnboarded, signOut, deleteAccount, syncNow } = useStore();
   const c = useColors();
+  const billing = useBilling();
   const { goal, days, reminders } = state;
   const now = new Date();
   const today = learnedOn(days, dayKey(now));
@@ -134,6 +136,24 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
         <Row first icon="flag-outline" title={`${goal} слов в день · ${plural(setsOn, 'набор', 'набора', 'наборов')}`}
           sub={state.focus.length ? 'Сначала темы: ' + state.focus.join(', ') : 'Все темы вперемешку'} />
         <Row icon="refresh-outline" title="Составить план заново" sub="Ответить на вопросы ещё раз" onPress={() => setOnboarded(false)} chevron />
+      </Card>
+
+      <SectionTitle>Подписка</SectionTitle>
+      <Card style={styles.list}>
+        <Row
+          first icon="diamond-outline"
+          title={billing.access.premium ? (billing.access.trial ? 'Пробный период' : 'Bonjour Premium') : 'Подписка не активна'}
+          sub={
+            billing.access.premium
+              ? billing.access.trial
+                ? `Бесплатно до ${formatDate(billing.access.until)}` + (billing.access.willRenew ? ', потом подписка продлится' : ', продления не будет')
+                : billing.access.until ? (billing.access.willRenew ? 'Продлится ' : 'Действует до ') + formatDate(billing.access.until) : 'Активна'
+              : `${billing.plans[0]?.trialDays || 14} дней бесплатно, потом по подписке`
+          }
+        />
+        {billing.demo ? null : <Row icon="settings-outline" title="Управлять подпиской" onPress={billing.manage} chevron />}
+        <Row icon="reload-outline" title="Восстановить покупки"
+          onPress={async () => { const r = await billing.restore(); Alert.alert(r.ok ? 'Готово' : 'Не найдено', r.ok ? 'Подписка восстановлена.' : r.error || ''); }} chevron />
       </Card>
 
       <SectionTitle>Аккаунт</SectionTitle>

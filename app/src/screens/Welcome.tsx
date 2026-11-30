@@ -9,8 +9,9 @@ import { accountsConfigured } from '../supabase';
 import { useColors } from '../theme';
 import { Button, Card, IconTile, type IconName } from '../ui';
 import { AccountForm } from './Account';
+import { PaywallScreen } from './Paywall';
 
-type Step = 'hello' | 'name' | 'level' | 'reason' | 'time' | 'remind' | 'plan' | 'account' | 'signin';
+type Step = 'hello' | 'name' | 'level' | 'reason' | 'time' | 'remind' | 'plan' | 'account' | 'pay' | 'signin';
 type Option<T> = { value: T; icon: IconName; title: string; sub?: string };
 
 const LEVELS: Option<Level>[] = [
@@ -67,10 +68,7 @@ export function WelcomeScreen() {
     if (!profile || !plan) return;
     applyPlan(profile, plan, { on: times.length > 0 && !notifyOff, times: times.length ? times : ['19:00'] });
   };
-  const acceptPlan = () => {
-    if (flow.includes('account')) next();
-    else savePlan();
-  };
+  const acceptPlan = () => setStep(flow.includes('account') ? 'account' : 'pay');
 
   const choose = <T,>(options: Option<T>[], value: T | null, set: (v: T) => void) => (
     <View style={styles.options}>
@@ -199,7 +197,7 @@ export function WelcomeScreen() {
             sub={notifyOff ? 'Уведомления запрещены в настройках телефона' : 'Можно поменять в «Прогрессе»'} />
         </Card>
         <Text style={{ color: c.muted, fontSize: 13 }}>Наборы, цель и напоминания можно поменять в любой момент.</Text>
-        <Button title={flow.includes('account') ? 'Отлично, дальше' : 'Начать учить'} onPress={acceptPlan} />
+        <Button title="Отлично, дальше" onPress={acceptPlan} />
       </>
     );
   } else if (step === 'account') {
@@ -207,11 +205,13 @@ export function WelcomeScreen() {
       <>
         <Text style={[styles.h1, { color: c.ink }]}>Сохраните прогресс</Text>
         <Text style={[styles.lead, { color: c.muted }]}>С аккаунтом план и выученные слова сохраняются в облаке и появляются на всех ваших устройствах.</Text>
-        <AccountForm onDone={savePlan} />
-        <Button title="Продолжить без аккаунта" kind="ghost" onPress={savePlan} />
+        <AccountForm onDone={() => setStep('pay')} />
+        <Button title="Продолжить без аккаунта" kind="ghost" onPress={() => setStep('pay')} />
       </>
     );
   }
+
+  if (step === 'pay') return <PaywallScreen onDone={savePlan} />;
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: c.bg, paddingTop: insets.top }]}>

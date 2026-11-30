@@ -13,8 +13,10 @@ import { SetsScreen } from './src/screens/Sets';
 import { StudyScreen, type Review } from './src/screens/Study';
 import { WelcomeScreen } from './src/screens/Welcome';
 import { WriteScreen } from './src/screens/Write';
+import { BillingProvider, billingConfigured, useBilling } from './src/billing';
+import { PaywallScreen } from './src/screens/Paywall';
 import { StoreProvider, useStore } from './src/store';
-import { useColors } from './src/theme';
+import { shadow, useColors } from './src/theme';
 
 type Tab = 'study' | 'progress' | 'sets' | 'write' | 'dict';
 type Screen = Tab | 'import' | 'account';
@@ -31,7 +33,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <Main />
+        <BillingProvider>
+          <Main />
+        </BillingProvider>
       </StoreProvider>
     </SafeAreaProvider>
   );
@@ -42,6 +46,8 @@ function Main() {
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const { ready, state, markSeen } = useStore();
+  const billing = useBilling();
+  const trialEnd = billing.access.trial && billing.access.willRenew ? billing.access.until : null;
   const [screen, setScreen] = useState<Screen>('study');
   const [review, setReview] = useState<Review | null>(null);
   const clearReview = useCallback(() => setReview(null), []);
@@ -50,15 +56,15 @@ function Main() {
   const { reminders, days, goal } = state;
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => { reschedule(reminders.on, reminders.times, days, goal).catch(() => {}); }, 1500);
+    const t = setTimeout(() => { reschedule(reminders.on, reminders.times, days, goal, trialEnd).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
-  }, [ready, reminders, days, goal]);
+  }, [ready, reminders, days, goal, trialEnd]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active' && ready) reschedule(reminders.on, reminders.times, days, goal).catch(() => {});
+      if (s === 'active' && ready) reschedule(reminders.on, reminders.times, days, goal, trialEnd).catch(() => {});
     });
     return () => sub.remove();
-  }, [ready, reminders, days, goal]);
+  }, [ready, reminders, days, goal, trialEnd]);
 
   const tab: Tab = screen === 'import' ? 'sets' : screen === 'account' ? 'progress' : screen;
 
@@ -68,6 +74,16 @@ function Main() {
       <View style={[styles.root, { backgroundColor: c.bg }]}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <WelcomeScreen />
+      </View>
+    );
+  }
+  // With the store connected, the app needs an active subscription or trial.
+  if (billingConfigured && !billing.ready) return <View style={[styles.root, { backgroundColor: c.bg }]} />;
+  if (billingConfigured && !billing.access.premium) {
+    return (
+      <View style={[styles.root, { backgroundColor: c.bg }]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <PaywallScreen onDone={() => {}} />
       </View>
     );
   }
@@ -89,16 +105,22 @@ function Main() {
         {screen === 'write' ? <WriteScreen /> : null}
         {screen === 'dict' ? <DictionaryScreen /> : null}
       </View>
-      <View style={[styles.nav, { backgroundColor: c.surface, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
-        {TABS.map((t) => {
-          const on = tab === t.id;
-          return (
-            <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setScreen(t.id)} style={styles.navBtn}>
-              <Ionicons name={on ? t.icon : `${t.icon}-outline`} size={23} color={on ? c.accent : c.muted} />
-              <Text style={{ fontSize: 11, fontWeight: on ? '700' : '500', color: on ? c.accent : c.muted }}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={[styles.navWrap, { paddingBottom: Math.max(insets.bottom - 6, 10) }]}>
+        <View style={[styles.nav, shadow, { backgroundColor: c.surface, borderColor: c.line }]} accessibilityRole="tablist">
+          {TABS.map((t) => {
+            const on = tab === t.id;
+            return (
+              <Pressable
+                key={t.id} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: on }}
+                onPress={() => setScreen(t.id)} hitSlop={4}
+                style={[styles.navBtn, on && [styles.navOn, { backgroundColor: c.soft }]]}
+              >
+                <Ionicons name={on ? t.icon : `${t.icon}-outline`} size={22} color={on ? c.accent : c.muted} />
+                {on ? <Text style={[styles.navLabel, { color: c.accent }]}>{t.label}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
       {ready && TIPS[screen] && !state.seen.includes(screen) ? <TipOverlay key={screen} id={screen} onDone={() => markSeen(screen)} /> : null}
     </View>
@@ -109,6 +131,9 @@ const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   main: { flex: 1 },
   hidden: { display: 'none' },
-  nav: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
-  navBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2 },
+  navWrap: { paddingHorizontal: 14, paddingTop: 6 },
+  nav: { flexDirection: 'row', alignItems: 'center', borderRadius: 30, borderWidth: StyleSheet.hairlineWidth, padding: 6, gap: 4 },
+  navBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 23, paddingHorizontal: 10 },
+  navOn: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', paddingHorizontal: 16 },
+  navLabel: { fontSize: 14, fontWeight: '700' },
 });

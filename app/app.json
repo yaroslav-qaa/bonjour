@@ -8,12 +8,15 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.yaroslavqaa.bonjour"
+      "bundleIdentifier": "com.yaroslavqaa.bonjour",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.yaroslavqaa.bonjour",
       "adaptiveIcon": {
-        "backgroundColor": "#fff0f5",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/icon-512.png"
       },
       "predictiveBackGestureEnabled": false
@@ -25,7 +28,7 @@
     "splash": {
       "image": "./assets/icon-512.png",
       "resizeMode": "contain",
-      "backgroundColor": "#fff0f5"
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       [

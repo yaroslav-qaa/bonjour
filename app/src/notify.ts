@@ -27,12 +27,22 @@ export async function askPermission(): Promise<boolean> {
   return asked.granted;
 }
 
-/** Replace all scheduled reminders with a fresh plan for the next two weeks. */
-export async function reschedule(on: boolean, times: string[], days: Days, goal: number): Promise<void> {
+/**
+ * Replace all scheduled reminders with a fresh plan for the next two weeks.
+ * trialEnd: when a free trial ends; a heads-up goes out two days before, even with daily reminders off.
+ */
+export async function reschedule(on: boolean, times: string[], days: Days, goal: number, trialEnd?: number | null): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!on) return;
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return;
+  const notice = trialEnd ? trialEnd - 2 * 864e5 : 0;
+  if (notice > Date.now()) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: 'Пробный период скоро закончится', body: 'Через 2 дня начнётся платная подписка Bonjour. Отменить можно в настройках подписок.' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(notice), channelId: CHANNEL },
+    });
+  }
+  if (!on) return;
   for (const r of reminderPlan(new Date(), times, days, goal)) {
     await Notifications.scheduleNotificationAsync({
       content: { title: r.title, body: r.body },
