@@ -61,11 +61,13 @@ export function buildSession(
   size: number,
   now: number,
   rnd: () => number = Math.random,
+  preferSets?: Set<string>, // new words from these sets come first (the plan's focus topics)
 ): StudyCard[] {
   const s = (c: Card) => step(progress, c);
   const due = shuffle(pool.filter((c) => isDue(progress, c, now)), rnd);
   const learning = shuffle(pool.filter((c) => s(c) >= 0 && s(c) < LEARNED_AT), rnd).sort((a, b) => s(a) - s(b));
-  const fresh = shuffle(pool.filter((c) => s(c) < 0), rnd);
+  let fresh = shuffle(pool.filter((c) => s(c) < 0), rnd);
+  if (preferSets?.size) fresh = fresh.filter((c) => preferSets.has(c.set)).concat(fresh.filter((c) => !preferSets.has(c.set)));
   const known = shuffle(pool.filter((c) => s(c) >= LEARNED_AT && !isDue(progress, c, now)), rnd);
   const reviews = due.slice(0, Math.ceil(size / 4));
   let q = reviews.concat(learning, fresh).slice(0, size);
@@ -221,4 +223,81 @@ export function reminderPlan(now: Date, times: string[], days: Days, goal: numbe
     }
   }
   return out;
+}
+
+// ---- Personal plan from the onboarding answers ----
+
+export type Level = 'zero' | 'a1' | 'a2';
+export type Reason = 'travel' | 'move' | 'work' | 'study' | 'fun';
+export type Profile = { name: string; level: Level; reason: Reason; minutes: number };
+
+export const GOAL_BY_MINUTES: Record<number, number> = { 5: 10, 10: 15, 20: 25, 30: 40 };
+
+/** Topics that matter most for each reason; their words come first in sessions. */
+export const FOCUS_TOPICS: Record<Reason, string[]> = {
+  travel: ['Основы', 'Еда', 'Город', 'Покупки', 'Время'],
+  move: ['Основы', 'Дом', 'Город', 'Здоровье', 'Покупки', 'Люди'],
+  work: ['Основы', 'Работа', 'Люди', 'Глаголы', 'Время'],
+  study: ['Грамматика', 'Глаголы', 'Основы', 'Время', 'Описание'],
+  fun: ['Основы', 'Досуг', 'Описание', 'Природа', 'Еда'],
+};
+
+export type Plan = { goal: number; disabled: string[]; focus: string[]; words: number; days: number };
+
+/**
+ * Which sets to switch on and how many words a day:
+ * from zero - all A1 sets; with some French - A1 plus A2 sets of the focus topics; A2 - everything.
+ */
+export function buildPlan(p: Profile, sets: { id: string; level: string; topic: string; custom: boolean; cards: unknown[] }[]): Plan {
+  const goal = GOAL_BY_MINUTES[p.minutes] ?? 25;
+  const focus = FOCUS_TOPICS[p.reason];
+  const on = (s: (typeof sets)[number]) =>
+    s.custom || s.level === 'A1' || p.level === 'a2' || (p.level === 'a1' && focus.includes(s.topic));
+  const disabled = sets.filter((s) => !on(s)).map((s) => s.id);
+  const words = sets.filter(on).reduce((n, s) => n + s.cards.length, 0);
+  return { goal, disabled, focus, words, days: Math.ceil(words / goal) };
+}
+
+// ---- Sync between devices ----
+
+export type Settings = {
+  dir: 'fr' | 'ru';
+  disabled: string[];
+  goal: number;
+  reminders: { on: boolean; times: string[] };
+  profile: Profile | null;
+  focus: string[];
+};
+export type SyncData = {
+  progress: Progress;
+  days: Days;
+  custom: CardSet[];
+  deleted: string[]; // ids of deleted own sets, so they don't come back from another device
+  resetAt: number;
+  settings: Settings;
+  settingsAt: number;
+};
+
+/** Merge two copies: per word the newer answer wins, days keep the larger counts, newer settings win. */
+export function mergeSync(a: SyncData, b: SyncData): SyncData {
+  const resetAt = Math.max(a.resetAt || 0, b.resetAt || 0);
+  const progress: Progress = {};
+  for (const src of [a.progress || {}, b.progress || {}]) {
+    for (const [k, p] of Object.entries(src)) {
+      if (!p || typeof p.b !== 'number' || (p.t || 0) < resetAt) continue;
+      if (!progress[k] || p.t > progress[k].t) progress[k] = { b: p.b, t: p.t };
+    }
+  }
+  const days: Days = { ...(a.days || {}) };
+  for (const [k, d] of Object.entries(b.days || {})) {
+    const x = days[k];
+    days[k] = { l: Math.max(x?.l ?? 0, d?.l ?? 0), a: Math.max(x?.a ?? 0, d?.a ?? 0) };
+  }
+  const deleted = [...new Set([...(a.deleted || []), ...(b.deleted || [])])];
+  const custom: CardSet[] = [];
+  for (const s of [...(a.custom || []), ...(b.custom || [])]) {
+    if (!deleted.includes(s.id) && !custom.some((x) => x.id === s.id)) custom.push(s);
+  }
+  const newer = (b.settingsAt || 0) > (a.settingsAt || 0) ? b : a;
+  return { progress, days, custom, deleted, resetAt, settings: newer.settings, settingsAt: newer.settingsAt || 0 };
 }

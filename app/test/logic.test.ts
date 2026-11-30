@@ -100,3 +100,49 @@ test('reminder plan: today uses progress, skips once the goal is met, caps the c
   assert.equal(reminderPlan(now, ['19:00'], days, 25, 3).length, 2);
   assert.equal(reminderPlan(now, ['08:00', '12:30', '19:00', '21:00'], {}, 25, 30, 60).length, 60);
 });
+
+test('plan: level and reason decide the sets, minutes decide the goal', async () => {
+  const { buildPlan } = await import('../src/logic.ts');
+  const sets = [
+    { id: '1', level: 'A1', topic: 'Основы', custom: false, cards: [1, 2, 3] },
+    { id: '27', level: 'A2', topic: 'Работа', custom: false, cards: [1, 2] },
+    { id: '36', level: 'A2', topic: 'Здоровье', custom: false, cards: [1, 2] },
+    { id: 'c1', level: '', topic: 'Мои наборы', custom: true, cards: [1] },
+  ];
+  const zero = buildPlan({ name: '', level: 'zero', reason: 'work', minutes: 10 }, sets);
+  assert.deepEqual(zero.disabled, ['27', '36']);
+  assert.equal(zero.goal, 15);
+  assert.equal(zero.words, 4);
+  const a1 = buildPlan({ name: '', level: 'a1', reason: 'work', minutes: 30 }, sets);
+  assert.deepEqual(a1.disabled, ['36']);
+  assert.equal(a1.goal, 40);
+  assert.equal(buildPlan({ name: '', level: 'a2', reason: 'fun', minutes: 5 }, sets).disabled.length, 0);
+});
+
+test('session puts new words from preferred sets first', () => {
+  const a = card('a', '1', 'x'), b = card('b', '2', 'y'), c = card('c', '3', 'y');
+  const q = buildSession([a, b, c], {}, 3, 0, Math.random, new Set(['y']));
+  assert.deepEqual(q.slice(0, 2).map((x) => x.set), ['y', 'y']);
+});
+
+test('sync merge: newer answers, larger day counts, deletions and newer settings win', async () => {
+  const { mergeSync } = await import('../src/logic.ts');
+  const settings = (goal: number) => ({ dir: 'fr' as const, disabled: [], goal, reminders: { on: false, times: [] }, profile: null, focus: [] });
+  const set = (id: string) => ({ id, title: id, topic: 'Мои наборы', level: '', custom: true, cards: [] });
+  const phone = {
+    progress: { 'a|1': { b: 3, t: 10 }, 'b|2': { b: 1, t: 5 } }, days: { '2026-11-30': { l: 5, a: 9 } },
+    custom: [set('c1'), set('c2')], deleted: [], resetAt: 0, settings: settings(25), settingsAt: 100,
+  };
+  const cloud = {
+    progress: { 'a|1': { b: 1, t: 4 }, 'b|2': { b: 2, t: 8 }, 'c|3': { b: 0, t: 1 } }, days: { '2026-11-30': { l: 7, a: 3 }, '2026-11-29': { l: 2, a: 2 } },
+    custom: [set('c3')], deleted: ['c2'], resetAt: 0, settings: settings(40), settingsAt: 200,
+  };
+  const m = mergeSync(phone, cloud);
+  assert.deepEqual(m.progress, { 'a|1': { b: 3, t: 10 }, 'b|2': { b: 2, t: 8 }, 'c|3': { b: 0, t: 1 } });
+  assert.deepEqual(m.days['2026-11-30'], { l: 7, a: 9 });
+  assert.deepEqual(m.custom.map((s) => s.id), ['c1', 'c3']);
+  assert.equal(m.settings.goal, 40);
+  // A reset on one device drops older answers everywhere.
+  const reset = mergeSync({ ...phone, resetAt: 9 }, cloud);
+  assert.deepEqual(Object.keys(reset.progress), ['a|1']);
+});

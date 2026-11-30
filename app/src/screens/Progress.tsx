@@ -1,16 +1,17 @@
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { bestStreak, dayKey, learnedOn, LEARNED_AT, plural, step, streak } from '../logic';
 import { askPermission } from '../notify';
+import { accountsConfigured } from '../supabase';
 import { useStore } from '../store';
 import { useColors } from '../theme';
-import { Bar, Card, Chip, SectionTitle } from '../ui';
+import { Bar, Button, Card, Chip, SectionTitle } from '../ui';
 
 const GOALS = [10, 15, 25, 40];
 const TIMES = ['08:00', '10:00', '13:00', '17:00', '19:00', '21:00'];
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
-export function ProgressScreen() {
-  const { state, allCards, setGoal, setReminders } = useStore();
+export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
+  const { state, allCards, sets, account, sync, setGoal, setReminders, setOnboarded, signOut, deleteAccount, syncNow } = useStore();
   const c = useColors();
   const { goal, days, reminders } = state;
   const now = new Date();
@@ -40,8 +41,27 @@ export function ProgressScreen() {
     if (times.length) setReminders({ ...reminders, times });
   };
 
+  const p = state.profile;
+  const setsOn = sets.length - state.disabled.filter((id) => sets.some((x) => x.id === id)).length;
+  const syncText =
+    sync.kind === 'syncing' ? 'Синхронизация…'
+    : sync.kind === 'error' ? 'Не удалось синхронизировать: ' + sync.error
+    : sync.kind === 'ok' && sync.at ? 'Синхронизировано в ' + new Date(sync.at).toTimeString().slice(0, 5)
+    : 'Синхронизация включена';
+  const confirmSignOut = () =>
+    Alert.alert('Выйти из аккаунта?', 'Прогресс останется на этом телефоне, но перестанет синхронизироваться.', [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Выйти', style: 'destructive', onPress: () => { signOut(); } },
+    ]);
+  const confirmDelete = () =>
+    Alert.alert('Удалить аккаунт?', 'Аккаунт и копия прогресса в облаке удалятся навсегда. На этом телефоне прогресс останется.', [
+      { text: 'Отмена', style: 'cancel' },
+      { text: 'Удалить', style: 'destructive', onPress: async () => { const e = await deleteAccount(); if (e) Alert.alert('Не получилось', e); } },
+    ]);
+
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      {p?.name ? <Text style={[styles.hi, { color: c.ink }]}>Привет, {p.name}!</Text> : null}
       <Card style={styles.today}>
         <Text style={[styles.big, { color: today >= goal ? c.accent : c.ink }]}>{today}<Text style={[styles.of, { color: c.muted }]}> из {goal}</Text></Text>
         <Text style={[styles.todayTitle, { color: c.ink }]}>Цель на сегодня</Text>
@@ -93,12 +113,46 @@ export function ProgressScreen() {
           </View>
         ) : null}
       </Card>
+
+      <SectionTitle>Мой план</SectionTitle>
+      <Card style={{ gap: 6 }}>
+        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>
+          {goal} слов в день · {plural(setsOn, 'набор', 'набора', 'наборов')}
+        </Text>
+        {state.focus.length ? <Text style={{ color: c.muted, fontSize: 14 }}>Сначала темы: {state.focus.join(', ')}</Text> : null}
+        <Button title="Составить план заново" kind="ghost" onPress={() => setOnboarded(false)} style={{ marginTop: 6 }} />
+      </Card>
+
+      <SectionTitle>Аккаунт</SectionTitle>
+      <Card style={{ gap: 8 }}>
+        {!accountsConfigured ? (
+          <Text style={{ color: c.muted, fontSize: 14 }}>Аккаунты и синхронизация между устройствами заработают после настройки облака (см. README). Сейчас прогресс хранится на этом телефоне.</Text>
+        ) : account ? (
+          <>
+            <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{account.email}</Text>
+            <Text style={{ color: sync.kind === 'error' ? c.noFg : c.muted, fontSize: 14 }}>{syncText}</Text>
+            <View style={styles.row}>
+              <Button title="Обновить" kind="ghost" onPress={syncNow} style={{ flex: 1 }} />
+              <Button title="Выйти" kind="ghost" onPress={confirmSignOut} style={{ flex: 1 }} />
+            </View>
+            <Pressable accessibilityRole="button" onPress={confirmDelete} hitSlop={8}>
+              <Text style={{ color: c.noFg, fontSize: 14, textAlign: 'center', paddingVertical: 6 }}>Удалить аккаунт</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <Text style={{ color: c.muted, fontSize: 14 }}>Войдите, чтобы прогресс хранился в облаке и был на всех ваших устройствах.</Text>
+            <Button title="Войти или создать аккаунт" onPress={onAccount} />
+          </>
+        )}
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 32 },
+  hi: { fontSize: 22, fontWeight: '700', marginBottom: 10, marginHorizontal: 2 },
   today: { gap: 8 },
   big: { fontSize: 44, fontWeight: '700' },
   of: { fontSize: 18, fontWeight: '500' },

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { buildSession, dayKey, learnedOn, LEARNED_AT, plural, shuffle, step, streak, type StudyCard } from '../logic';
 import { sayFrench } from '../speech';
@@ -14,7 +14,8 @@ const SWIPE = 90;
 export type Review = { cards: StudyCard[]; label: string };
 
 export function StudyScreen({ review, onReviewTaken, go }: { review: Review | null; onReviewTaken: () => void; go: (tab: 'sets' | 'progress') => void }) {
-  const { ready, state, enabledCards, answer, setDir } = useStore();
+  const { ready, state, sets, enabledCards, answer, setDir } = useStore();
+  const focusSets = useMemo(() => new Set(sets.filter((x) => state.focus.includes(x.topic)).map((x) => x.id)), [sets, state.focus]);
   const c = useColors();
   const { width } = useWindowDimensions();
 
@@ -28,8 +29,8 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
   const dragX = useRef(new Animated.Value(0)).current;
 
   // Latest values for callbacks created once (pan responder).
-  const latest = useRef({ enabledCards, progress: state.progress });
-  latest.current = { enabledCards, progress: state.progress };
+  const latest = useRef({ enabledCards, progress: state.progress, focusSets });
+  latest.current = { enabledCards, progress: state.progress, focusSets };
 
   const resetCard = useCallback(() => {
     setFlipped(false);
@@ -38,7 +39,7 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
   }, [flip, dragX]);
 
   const start = useCallback((list?: StudyCard[], lbl = '') => {
-    const q = list ? shuffle(list) : buildSession(latest.current.enabledCards, latest.current.progress, SESSION, Date.now());
+    const q = list ? shuffle(list) : buildSession(latest.current.enabledCards, latest.current.progress, SESSION, Date.now(), Math.random, latest.current.focusSets);
     setQueue(q);
     setPos(0);
     setDone(0);

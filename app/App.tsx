@@ -5,17 +5,19 @@ import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from 'rea
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reschedule } from './src/notify';
 import { TIPS, TipOverlay } from './src/onboarding';
+import { AccountScreen } from './src/screens/Account';
 import { DictionaryScreen } from './src/screens/Dictionary';
 import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
 import { SetsScreen } from './src/screens/Sets';
 import { StudyScreen, type Review } from './src/screens/Study';
+import { WelcomeScreen } from './src/screens/Welcome';
 import { WriteScreen } from './src/screens/Write';
 import { StoreProvider, useStore } from './src/store';
 import { useColors } from './src/theme';
 
 type Tab = 'study' | 'progress' | 'sets' | 'write' | 'dict';
-type Screen = Tab | 'import';
+type Screen = Tab | 'import' | 'account';
 
 const TABS: { id: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { id: 'study', label: 'Учить', icon: 'school-outline' },
@@ -58,7 +60,17 @@ function Main() {
     return () => sub.remove();
   }, [ready, reminders, days, goal]);
 
-  const tab: Tab = screen === 'import' ? 'sets' : screen;
+  const tab: Tab = screen === 'import' ? 'sets' : screen === 'account' ? 'progress' : screen;
+
+  if (!ready) return <View style={[styles.root, { backgroundColor: c.bg }]} />;
+  if (!state.onboarded) {
+    return (
+      <View style={[styles.root, { backgroundColor: c.bg }]}>
+        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+        <WelcomeScreen />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg, paddingTop: insets.top }]}>
@@ -68,7 +80,8 @@ function Main() {
         <View style={[styles.main, screen !== 'study' && styles.hidden]}>
           <StudyScreen review={review} onReviewTaken={clearReview} go={setScreen} />
         </View>
-        {screen === 'progress' ? <ProgressScreen /> : null}
+        {screen === 'progress' ? <ProgressScreen onAccount={() => setScreen('account')} /> : null}
+        {screen === 'account' ? <AccountScreen onBack={() => setScreen('progress')} /> : null}
         {screen === 'sets' ? (
           <SetsScreen onImport={() => setScreen('import')} onReview={(r) => { setReview(r); setScreen('study'); }} />
         ) : null}
