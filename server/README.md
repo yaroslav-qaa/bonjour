@@ -3,7 +3,7 @@
 Turns a photo or document into French flashcards for the app. The app sends the files here. This service asks Claude to find the words to learn and returns cards in the app's format: `fr`, `ru`, `say` (Cyrillic pronunciation) and `note`. The Anthropic API key stays on this server and is never shipped inside the app.
 
 - Accepts photos (JPEG, PNG, WebP, GIF), PDFs and text files, up to 25 MB per upload.
-- Default model: Claude Opus 5.5, with server-side refusal fallbacks turned on. A typical textbook page costs a few cents. Set `IMPORT_MODEL` to use a different model.
+- Default model: Claude Haiku 5.5 at low effort, about a tenth of a cent per page. Set `IMPORT_MODEL` (for example `claude-sonnet-5-5` or `claude-opus-5-5`) and `IMPORT_EFFORT` (`low`, `medium`, `high`) to change it. Opus and Sonnet get server-side refusal fallbacks. Each import logs its token usage.
 - Protected by a shared token (`APP_TOKEN`, sent by the app as `x-app-token`) and a per-IP limit (`LIMIT_PER_HOUR`, default 30).
 
 ## Run

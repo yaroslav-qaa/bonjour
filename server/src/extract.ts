@@ -2,7 +2,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 
-export const MODEL = process.env.IMPORT_MODEL || 'claude-opus-5-5';
+// Claude Haiku 5.5: reading a word list off a page is simple extraction, and it costs about 40 times less than Opus.
+// Set IMPORT_MODEL on the server to try another model.
+export const MODEL = process.env.IMPORT_MODEL || 'claude-haiku-5-5';
+const EFFORT = (process.env.IMPORT_EFFORT || 'low') as 'low' | 'medium' | 'high';
 // Server-side refusal fallbacks are available on these models only.
 const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5']);
 
@@ -67,11 +70,13 @@ export async function extractCards(client: Anthropic, files: InputFile[], text?:
     max_tokens: 16000,
     system: SYSTEM,
     messages: [{ role: 'user', content }],
-    output_config: { format: betaZodOutputFormat(ImportResult) },
+    output_config: { format: betaZodOutputFormat(ImportResult), effort: EFFORT }, // low effort: little thinking, fewer billed tokens
     ...(fallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
   });
   if (response.stop_reason === 'refusal') throw new InputError('Не получилось обработать файл. Попробуйте другое фото или документ.');
   if (response.stop_reason === 'max_tokens') throw new InputError('Слишком много слов за один раз. Разделите документ на части.');
+  const u = response.usage;
+  console.log(`import: ${files.length} file(s), model ${response.model}, in ${u.input_tokens}, out ${u.output_tokens}, cards ${response.parsed_output?.cards.length ?? 0}`);
   if (!response.parsed_output) throw new Error('Сервис не вернул карточки.');
   return response.parsed_output;
 }
