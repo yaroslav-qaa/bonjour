@@ -15,7 +15,7 @@ export const ImportResult = z.object({
     z.object({
       fr: z.string().describe('French word or phrase, with article for nouns: "La pomme", "Le chat"'),
       ru: z.string().describe('Russian translation'),
-      say: z.string().describe('Pronunciation in Cyrillic, e.g. "Ля пом"'),
+      say: z.string().describe('Pronunciation in Cyrillic, e.g. "Ла пом"'),
       note: z.string().describe('Short pronunciation or usage hint in Russian, in parentheses, or empty string'),
     }),
   ),
@@ -24,13 +24,23 @@ export type ImportResult = z.infer<typeof ImportResult>;
 
 const SYSTEM = `You turn photos and documents into French flashcards for a Russian-speaking learner (A1-A2).
 
-Find the words and phrases on the page that the learner is meant to learn: vocabulary lists, glossaries, highlighted or underlined words, words from a textbook lesson. If the page is ordinary French text, pick the useful words a beginner would not know yet. If the list is in Russian, translate it into French.
+Find the words and phrases on the page that the learner is meant to learn: vocabulary lists, glossaries, highlighted or underlined words, words from a textbook lesson, including useful words that appear only in example sentences or exercises. If the page is ordinary French text, pick the useful words a beginner would not know yet. If the list is in Russian, translate it into French.
 
 For each card:
 - fr: the French word or phrase. Give nouns with their article (Le/La/L'/Les). For an adjective with a feminine form write it like "Content(e)" or "Heureux / Heureuse".
 - ru: a natural Russian translation.
-- say: the pronunciation written in Cyrillic, like "Бонжур", "Ля пом", "Лё шьен".
+- say: the pronunciation in Cyrillic, following the rules below.
 - note: one short hint in Russian in parentheses about silent letters, nasal sounds or usage, like "(«t» на конце не читается)". Empty string if nothing is worth noting.
+
+Cyrillic pronunciation rules (follow them exactly):
+- la = "ла" (never "ля"); le, de, je, ce, me, ne, que = "лё", "дё", "жё", "сё", "мё", "нё", "кё"; les, des, mes, ces = "лэ", "дэ", "мэ", "сэ".
+- é, è, ê, ai, ei, et = "э" (after a consonant write "э", not "е": "мэзон", "лэ", "тэ").
+- u = "ю" ("тю", "рю", "жюп"); ou = "у"; oi = "уа"; eu, œu = "ё"; au, eau = "о"; ill after a vowel = "й"; gn = "нь"; ch = "ш"; j and g before e/i = "ж"; qu = "к"; h is silent.
+- Nasal vowels: an, en, am, em = "ан" ("ам" before b or p); on, om = "он"; in, ain, ein, im, un = "эн"; ien = "ьен"; oin = "уэн".
+- Silent final letters are not written. Elision and liaison are written together: "L'école" = "Лэколь", "Les enfants" = "Лэзанфан", "Vous êtes" = "Вузэт".
+- Transcribe every word: "Une chemise" = "Юн шмиз", "Un pull" = "Эн пюль".
+- Start with a capital letter. For "A / B" give both parts: "Лё пэр / Ла мэр".
+Examples: "Bonjour" = "Бонжур", "La pomme" = "Ла пом", "Le chien" = "Лё шьен", "Septembre" = "Сэптамбр", "Cinq" = "Сэнк", "Le pain" = "Лё пэн", "L'ordinateur" = "Лординатёр", "Le jus" = "Лё жю", "S'il vous plaît" = "Силь ву плэ".
 
 Keep the order of the page. Leave out duplicates, page numbers, exercise instructions and names. At most 150 cards. If nothing on the page can be turned into French cards, return an empty list.`;
 
