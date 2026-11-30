@@ -47,6 +47,7 @@ export function WriteScreen() {
   const switchLang = (l: Lang) => {
     if (l === lang) return;
     setLang(l);
+    setScore({ right: 0, total: 0 });
     next(mode, l);
   };
   const switchMode = (m: Mode) => {
