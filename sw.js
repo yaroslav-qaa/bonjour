@@ -1,5 +1,5 @@
-// Offline cache for the Bonjour flashcards. Build 596f1d5b097f.
-var CACHE = 'bonjour-596f1d5b097f';
+// Offline cache for the Bonjour flashcards. Build 596f1d5b097f-2.
+var CACHE = 'bonjour-596f1d5b097f-2';
 var FILES = ['./', 'index.html', 'cards.json', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
@@ -37,11 +37,11 @@ self.addEventListener('push', function (e) {
       var goal = (s && s.goal) || 25, learned = s && s.date === today ? s.learned : 0, streak = (s && s.streak) || 0;
       var title, body;
       if (learned >= goal) {
-        title = 'Р¦РµР»СЊ РІС‹РїРѕР»РЅРµРЅР° рџ”Ґ';
-        body = 'РЎРµСЂРёСЏ: ' + plural(streak, 'РґРµРЅСЊ', 'РґРЅСЏ', 'РґРЅРµР№') + '. РњРѕР¶РЅРѕ РїРѕРІС‚РѕСЂРёС‚СЊ РІС‹СѓС‡РµРЅРЅС‹Рµ СЃР»РѕРІР°.';
+        title = 'Цель выполнена 🔥';
+        body = 'Серия: ' + plural(streak, 'день', 'дня', 'дней') + '. Можно повторить выученные слова.';
       } else {
-        title = learned ? 'Р•С‰С‘ ' + plural(goal - learned, 'СЃР»РѕРІРѕ', 'СЃР»РѕРІР°', 'СЃР»РѕРІ') + ' РґРѕ С†РµР»Рё' : 'Bonjour! Р’СЂРµРјСЏ С„СЂР°РЅС†СѓР·СЃРєРѕРіРѕ';
-        body = 'РЎРµРіРѕРґРЅСЏ РІС‹СѓС‡РµРЅРѕ ' + learned + ' РёР· ' + goal + '.' + (streak ? ' РќРµ РїСЂРµСЂС‹РІР°Р№С‚Рµ СЃРµСЂРёСЋ: ' + plural(streak, 'РґРµРЅСЊ', 'РґРЅСЏ', 'РґРЅРµР№') + ' рџ”Ґ' : ' 10 РјРёРЅСѓС‚, Рё С†РµР»СЊ Р±Р»РёР¶Рµ.');
+        title = learned ? 'Ещё ' + plural(goal - learned, 'слово', 'слова', 'слов') + ' до цели' : 'Bonjour! Время французского';
+        body = 'Сегодня выучено ' + learned + ' из ' + goal + '.' + (streak ? ' Не прерывайте серию: ' + plural(streak, 'день', 'дня', 'дней') + ' 🔥' : ' 10 минут, и цель ближе.');
       }
       return self.registration.showNotification(title, { body: body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'bonjour-daily' });
     }));

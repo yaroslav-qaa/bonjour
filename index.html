@@ -189,7 +189,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 .set-name { min-width: 0; }
 .set-name b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .set-name span { font-size: 12px; color: var(--muted); }
-.ring { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.count { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; }
 
 /* Dictionary view */
@@ -556,7 +556,7 @@ nav button[aria-current="page"] { color: var(--ink); }
       return '<button class="set" type="button" data-set="' + s.id + '" aria-pressed="' + on + '">' +
         '<span class="check" aria-hidden="true"></span>' +
         '<span class="set-name"><b>' + esc(preview) + '</b><span>Набор ' + s.id + ' · ' + s.cards.length + ' слов</span></span>' +
-        '<span class="ring">' + learned + '/' + s.cards.length + '</span></button>';
+        '<span class="count">' + learned + '/' + s.cards.length + '</span></button>';
     }).join('');
     $('sets').innerHTML = html;
   }

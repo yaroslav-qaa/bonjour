@@ -1,0 +1,58 @@
+# Publishes the app's web version to https://yaroslav-qaa.github.io/bonjour/ on every change to app/ on main.
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Web app
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      # The site lives under /bonjour/ on GitHub Pages.
+      - run: jq '.expo.experiments.baseUrl = "/bonjour"' app.json > app.tmp.json && mv app.tmp.json app.json
+      - run: npx expo export --platform web --output-dir dist
+        env:
+          # Public values: they end up in the web page anyway. Data is protected by the
+          # per-user rules in supabase/schema.sql. Override with repository variables if needed.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://xpujyevtkagqsejyxcwt.supabase.co' }}
+          EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.SUPABASE_KEY || 'sb_publishable_AnEZ12Gr9oXUfzL0JuBtqw_KXhzEUFw' }}
+          # Photo import: set these repository variables once the import service is on Render.
+          EXPO_PUBLIC_IMPORT_URL: ${{ vars.IMPORT_URL }}
+          EXPO_PUBLIC_IMPORT_TOKEN: ${{ vars.IMPORT_TOKEN }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
