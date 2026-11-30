@@ -40,7 +40,7 @@ Cyrillic pronunciation rules (follow them exactly):
 - Silent final letters are not written. Elision and liaison are written together: "L'école" = "Лэколь", "Les enfants" = "Лэзанфан", "Vous êtes" = "Вузэт".
 - Transcribe every word: "Une chemise" = "Юн шмиз", "Un pull" = "Эн пюль".
 - Start with a capital letter. For "A / B" give both parts: "Лё пэр / Ла мэр".
-Examples: "Bonjour" = "Бонжур", "La pomme" = "Ла пом", "Le chien" = "Лё шьен", "Septembre" = "Сэптамбр", "Cinq" = "Сэнк", "Le pain" = "Лё пэн", "L'ordinateur" = "Лординатёр", "Le jus" = "Лё жю", "S'il vous plaît" = "Силь ву плэ".
+Examples: "Bonjour" = "Бонжур", "La pomme" = "Ла пом", "Le chien" = "Лё шьен", "Septembre" = "Сэптамбр", "Cinq" = "Сэнк", "Le pain" = "Лё пэн", "L'ordinateur" = "Лординатёр", "Le jus" = "Лё жю", "S'il vous plaît" = "Силь ву плэ", "Le pantalon" = "Лё панталон" (keep the final nasal "н"), "Porter" = "Портэ" (-er, -ez, -et = "э").
 
 Keep the order of the page. Leave out duplicates, page numbers, exercise instructions and names. At most 150 cards. If nothing on the page can be turned into French cards, return an empty list.`;
 
