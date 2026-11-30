@@ -40,8 +40,8 @@ jobs:
           # per-user rules in supabase/schema.sql. Override with repository variables if needed.
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://xpujyevtkagqsejyxcwt.supabase.co' }}
           EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.SUPABASE_KEY || 'sb_publishable_AnEZ12Gr9oXUfzL0JuBtqw_KXhzEUFw' }}
-          # Photo import: set these repository variables once the import service is on Render.
-          EXPO_PUBLIC_IMPORT_URL: ${{ vars.IMPORT_URL }}
+          # Photo import: the service URL is public; the token comes from the IMPORT_TOKEN repository variable.
+          EXPO_PUBLIC_IMPORT_URL: ${{ vars.IMPORT_URL || 'https://bonjour-import.onrender.com' }}
           EXPO_PUBLIC_IMPORT_TOKEN: ${{ vars.IMPORT_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
