@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { PRESETS } from './data/presets';
 import {
   answer as nextStep, keyOf, mergeSync, step, trackDay,
@@ -94,6 +94,20 @@ function fromSync(s: State, d: SyncData): State {
 }
 const settings = (s: State, patch: Partial<State>): State => ({ ...s, ...patch, settingsAt: Date.now() });
 
+/** The old web app at the same address kept its progress in localStorage; carry it over on first open. */
+function oldWebProgress(): Partial<State> | null {
+  if (Platform.OS !== 'web') return null;
+  try {
+    const raw = globalThis.localStorage?.getItem('bonjour-cards-v1');
+    if (!raw) return null;
+    const o = JSON.parse(raw) as { dir?: 'fr' | 'ru'; progress?: Progress; days?: Days; resetAt?: number };
+    if (!o.progress || !Object.keys(o.progress).length) return null;
+    return { dir: o.dir === 'ru' ? 'ru' : 'fr', progress: o.progress, days: o.days ?? {}, resetAt: o.resetAt ?? 0 };
+  } catch {
+    return null;
+  }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(initial);
   const [ready, setReady] = useState(false);
@@ -107,6 +121,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (raw) setState({ ...initial, ...(JSON.parse(raw) as Partial<State>) });
+        else {
+          const old = oldWebProgress();
+          if (old) setState({ ...initial, ...old });
+        }
       })
       .catch(() => {})
       .finally(() => setReady(true));

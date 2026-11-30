@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ask } from '../dialog';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TOPICS } from '../data/presets';
 import { LEARNED_AT, plural, step, type CardSet, type StudyCard } from '../logic';
 import { useState } from 'react';
@@ -48,15 +49,9 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   ];
 
   const confirmDelete = (s: CardSet) =>
-    Alert.alert('Удалить набор?', `«${s.title}» и ${plural(s.cards.length, 'слово', 'слова', 'слов')} в нём.`, [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Удалить', style: 'destructive', onPress: () => deleteSet(s.id) },
-    ]);
+    ask('Удалить набор?', `«${s.title}» и ${plural(s.cards.length, 'слово', 'слова', 'слов')} в нём.`, 'Удалить', () => deleteSet(s.id));
   const confirmReset = () =>
-    Alert.alert('Сбросить прогресс?', 'Все слова снова станут новыми. История дней и серия сохранятся.', [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Сбросить', style: 'destructive', onPress: resetProgress },
-    ]);
+    ask('Сбросить прогресс?', 'Все слова снова станут новыми. История дней и серия сохранятся.', 'Сбросить', resetProgress);
 
   const row = (s: CardSet, i: number) => {
     const on = !off.has(s.id);

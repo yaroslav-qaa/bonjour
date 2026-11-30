@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { tell } from '../dialog';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { importConfigured, makeCards, wakeUp, type UploadFile } from '../importApi';
 import { cleanImported, plural, type Card } from '../logic';
 import { useStore } from '../store';
@@ -60,7 +61,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
 
   const fromCamera = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) { Alert.alert('Нет доступа к камере', 'Разрешите камеру для Bonjour в настройках телефона.'); return; }
+    if (!perm.granted) { tell('Нет доступа к камере', 'Разрешите камеру для Bonjour в настройках телефона.'); return; }
     const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
     if (!r.canceled) addPhotos(r.assets);
   };
@@ -111,7 +112,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
     // Words that are also in other sets share their progress (same French + Russian).
     const known = cards.length - cleanImported(cards, allCards).length;
     addSet(title, cards);
-    Alert.alert('Набор сохранён', plural(cards.length, 'слово', 'слова', 'слов') + ' в наборе «' + (title.trim() || 'Мой набор') + '».' +
+    tell('Набор сохранён', plural(cards.length, 'слово', 'слова', 'слов') + ' в наборе «' + (title.trim() || 'Мой набор') + '».' +
       (known ? ' ' + plural(known, 'слово уже было', 'слова уже были', 'слов уже были') + ' в других наборах, прогресс по ним общий.' : ''));
     onSaved();
   };

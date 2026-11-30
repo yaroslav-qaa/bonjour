@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { buildSession, dayKey, learnedOn, LEARNED_AT, plural, shuffle, step, streak, type StudyCard } from '../logic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
@@ -13,7 +13,7 @@ const SWIPE = 90;
 
 export type Review = { cards: StudyCard[]; label: string };
 
-export function StudyScreen({ review, onReviewTaken, go }: { review: Review | null; onReviewTaken: () => void; go: (tab: 'sets' | 'progress') => void }) {
+export function StudyScreen({ review, onReviewTaken, go, active = true }: { review: Review | null; onReviewTaken: () => void; go: (tab: 'sets' | 'progress') => void; active?: boolean }) {
   const { ready, state, sets, enabledCards, answer, setDir } = useStore();
   const focusSets = useMemo(() => new Set(sets.filter((x) => state.focus.includes(x.topic)).map((x) => x.id)), [sets, state.focus]);
   const c = useColors();
@@ -90,6 +90,27 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
     setFlipped(!flipped);
     Animated.timing(flip, { toValue: to, duration: 320, useNativeDriver: true }).start();
   };
+  const toggleFlipRef = useRef(toggleFlip);
+  toggleFlipRef.current = toggleFlip;
+
+  // On a computer: → knew it, ← didn't, space or Enter flips the card.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const knew = e.key === 'ArrowRight';
+        Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 160, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleFlipRef.current();
+      }
+    };
+    globalThis.addEventListener?.('keydown', onKey);
+    return () => globalThis.removeEventListener?.('keydown', onKey);
+  }, [active, dragX, width]);
 
   const pastSwipe = useRef(false);
   const pan = useRef(
@@ -258,7 +279,7 @@ const styles = StyleSheet.create({
   todayRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 2, marginHorizontal: 2 },
   metaText: { fontSize: 13, flexShrink: 1 },
-  stage: { flex: 1, minHeight: 300 },
+  stage: { flex: 1, minHeight: 300, maxHeight: 560 },
   face: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth,
     padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10, backfaceVisibility: 'hidden',

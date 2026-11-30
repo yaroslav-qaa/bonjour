@@ -139,7 +139,7 @@ function SwipeDemo() {
 
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,15,20,0.4)', justifyContent: 'flex-end', zIndex: 10 },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 22, maxHeight: '88%' },
+  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 22, maxHeight: '88%', width: '100%', maxWidth: 560, alignSelf: 'center' },
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
   point: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },

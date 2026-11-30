@@ -1,4 +1,5 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ask, tell } from '../dialog';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { bestStreak, dayKey, learnedOn, LEARNED_AT, plural, step, streak } from '../logic';
 import { formatDate, useBilling } from '../billing';
 import { askPermission } from '../notify';
@@ -7,6 +8,7 @@ import { useStore } from '../store';
 import { useColors } from '../theme';
 import { Bar, Card, Chip, Header, IconTile, Row, SectionTitle, Segmented, Toggle, type IconName } from '../ui';
 
+const WEB = Platform.OS === 'web'; // browser version: no phone reminders, no store subscription
 const GOALS = [10, 15, 25, 40];
 const TIMES = ['08:00', '10:00', '13:00', '17:00', '19:00', '21:00'];
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
@@ -31,8 +33,8 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
   const todayKey = dayKey(now);
 
   const toggleReminders = async (on: boolean) => {
-    if (on && !(await askPermission())) {
-      Alert.alert('Уведомления выключены', 'Разрешите уведомления для Bonjour в настройках телефона.');
+    if (on && !(await askPermission().catch(() => false))) {
+      tell('Уведомления выключены', 'Разрешите уведомления для Bonjour в настройках телефона.');
       return;
     }
     setReminders({ ...reminders, on });
@@ -51,15 +53,9 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
     : sync.kind === 'ok' && sync.at ? 'Синхронизировано в ' + new Date(sync.at).toTimeString().slice(0, 5)
     : 'Синхронизация включена';
   const confirmSignOut = () =>
-    Alert.alert('Выйти из аккаунта?', 'Прогресс останется на этом телефоне, но перестанет синхронизироваться.', [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Выйти', style: 'destructive', onPress: () => { signOut(); } },
-    ]);
+    ask('Выйти из аккаунта?', 'Прогресс останется на этом телефоне, но перестанет синхронизироваться.', 'Выйти', () => { signOut(); });
   const confirmDelete = () =>
-    Alert.alert('Удалить аккаунт?', 'Аккаунт и копия прогресса в облаке удалятся навсегда. На этом телефоне прогресс останется.', [
-      { text: 'Отмена', style: 'cancel' },
-      { text: 'Удалить', style: 'destructive', onPress: async () => { const e = await deleteAccount(); if (e) Alert.alert('Не получилось', e); } },
-    ]);
+    ask('Удалить аккаунт?', 'Аккаунт и копия прогресса в облаке удалятся навсегда. На этом телефоне прогресс останется.', 'Удалить', async () => { const e = await deleteAccount(); if (e) tell('Не получилось', e); });
 
   const stat = (icon: IconName, n: number, label: string) => (
     <Card style={styles.stat}>
@@ -120,6 +116,8 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
       <Segmented options={GOALS.map((g) => ({ value: g, label: String(g) }))} value={GOALS.includes(goal) ? goal : 25} onChange={setGoal} />
       <Text style={[styles.note, { color: c.muted, marginTop: 8, marginHorizontal: 2 }]}>Слово считается выученным после трёх «Знаю» и потом возвращается на повторение.</Text>
 
+      {WEB ? null : (
+        <>
       <SectionTitle>Напоминания</SectionTitle>
       <Card style={styles.list}>
         <Row first icon="notifications-outline" title="Напоминать каждый день" sub="Скажет, сколько слов осталось. Если цель выполнена, не придёт."
@@ -130,6 +128,8 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
           </View>
         ) : null}
       </Card>
+        </>
+      )}
 
       <SectionTitle>Мой план</SectionTitle>
       <Card style={styles.list}>
@@ -138,6 +138,8 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
         <Row icon="refresh-outline" title="Составить план заново" sub="Ответить на вопросы ещё раз" onPress={() => setOnboarded(false)} chevron />
       </Card>
 
+      {WEB ? null : (
+        <>
       <SectionTitle>Подписка</SectionTitle>
       <Card style={styles.list}>
         <Row
@@ -153,8 +155,10 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
         />
         {billing.demo ? null : <Row icon="settings-outline" title="Управлять подпиской" onPress={billing.manage} chevron />}
         <Row icon="reload-outline" title="Восстановить покупки"
-          onPress={async () => { const r = await billing.restore(); Alert.alert(r.ok ? 'Готово' : 'Не найдено', r.ok ? 'Подписка восстановлена.' : r.error || ''); }} chevron />
+          onPress={async () => { const r = await billing.restore(); tell(r.ok ? 'Готово' : 'Не найдено', r.ok ? 'Подписка восстановлена.' : r.error || ''); }} chevron />
       </Card>
+        </>
+      )}
 
       <SectionTitle>Аккаунт</SectionTitle>
       <Card style={styles.list}>

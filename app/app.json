@@ -22,7 +22,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Bonjour",
+      "shortName": "Bonjour",
+      "lang": "ru",
+      "themeColor": "#E5407A",
+      "backgroundColor": "#F5F5F7",
+      "output": "single"
     },
     "scheme": "bonjour",
     "splash": {

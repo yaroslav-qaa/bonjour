@@ -19,6 +19,7 @@ const LEVELS: Option<Level>[] = [
   { value: 'a1', icon: 'chatbubble-outline', title: 'Немного знаю', sub: 'Могу представиться и заказать кофе (A1)' },
   { value: 'a2', icon: 'chatbubbles-outline', title: 'Могу объясниться', sub: 'Понимаю простые разговоры и тексты (A2)' },
 ];
+const WEB = Platform.OS === 'web'; // browser version: no phone reminders, no store subscription
 const REASONS: Option<Reason>[] = [
   { value: 'travel', icon: 'airplane-outline', title: 'Путешествия', sub: 'Кафе, город, покупки, дорога' },
   { value: 'move', icon: 'home-outline', title: 'Переезд', sub: 'Дом, врач, магазины, соседи' },
@@ -55,7 +56,7 @@ export function WelcomeScreen() {
   const profile: Profile | null = level && reason && minutes ? { name: name.trim(), level, reason, minutes } : null;
   const plan = useMemo(() => (profile ? buildPlan(profile, sets) : null), [profile?.level, profile?.reason, profile?.minutes, sets]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const flow: Step[] = ['hello', 'name', 'level', 'reason', 'time', 'remind', 'plan', ...(accountsConfigured && !account ? (['account'] as Step[]) : [])];
+  const flow: Step[] = ['hello', 'name', 'level', 'reason', 'time', ...(WEB ? [] : (['remind'] as Step[])), 'plan', ...(accountsConfigured && !account ? (['account'] as Step[]) : [])];
   const at = flow.indexOf(step);
   const next = () => setStep(flow[at + 1]);
   const back = () => setStep(step === 'signin' ? 'hello' : flow[Math.max(0, at - 1)]);
@@ -66,9 +67,10 @@ export function WelcomeScreen() {
   };
   const savePlan = () => {
     if (!profile || !plan) return;
-    applyPlan(profile, plan, { on: times.length > 0 && !notifyOff, times: times.length ? times : ['19:00'] });
+    applyPlan(profile, plan, { on: !WEB && times.length > 0 && !notifyOff, times: times.length ? times : ['19:00'] });
   };
-  const acceptPlan = () => setStep(flow.includes('account') ? 'account' : 'pay');
+  const afterAccount = () => (WEB ? savePlan() : setStep('pay'));
+  const acceptPlan = () => (flow.includes('account') ? setStep('account') : afterAccount());
 
   const choose = <T,>(options: Option<T>[], value: T | null, set: (v: T) => void) => (
     <View style={styles.options}>
@@ -193,8 +195,10 @@ export function WelcomeScreen() {
             sub={profile.level === 'a2' ? 'Все уровни' : profile.level === 'a1' ? 'Уровень A1 и A2 по вашим темам' : 'Уровень A1, для начинающих'} />
           <PlanRow icon="calendar-outline" title={`${plural(plan.words, 'слово', 'слова', 'слов')} примерно за ${plural(plan.days, 'день', 'дня', 'дней')}`}
             sub="Плюс повторения: слово вернётся через 2, 6, 14 и 30 дней" />
-          <PlanRow icon="notifications-outline" title={remind ? `Напоминания в ${remind}` : 'Без напоминаний'}
-            sub={notifyOff ? 'Уведомления запрещены в настройках телефона' : 'Можно поменять в «Прогрессе»'} />
+          {WEB ? null : (
+            <PlanRow icon="notifications-outline" title={remind ? `Напоминания в ${remind}` : 'Без напоминаний'}
+              sub={notifyOff ? 'Уведомления запрещены в настройках телефона' : 'Можно поменять в «Прогрессе»'} />
+          )}
         </Card>
         <Text style={{ color: c.muted, fontSize: 13 }}>Наборы, цель и напоминания можно поменять в любой момент.</Text>
         <Button title="Отлично, дальше" onPress={acceptPlan} />
@@ -205,8 +209,8 @@ export function WelcomeScreen() {
       <>
         <Text style={[styles.h1, { color: c.ink }]}>Сохраните прогресс</Text>
         <Text style={[styles.lead, { color: c.muted }]}>С аккаунтом план и выученные слова сохраняются в облаке и появляются на всех ваших устройствах.</Text>
-        <AccountForm onDone={() => setStep('pay')} />
-        <Button title="Продолжить без аккаунта" kind="ghost" onPress={() => setStep('pay')} />
+        <AccountForm onDone={afterAccount} />
+        <Button title="Продолжить без аккаунта" kind="ghost" onPress={afterAccount} />
       </>
     );
   }
