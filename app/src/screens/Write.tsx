@@ -2,13 +2,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { checkWriting, shuffle, writeItems, type StudyCard, type WriteResult } from '../logic';
-import { sayFrench } from '../speech';
+import { sayFrench, sayRussian } from '../speech';
+import { fetched, fetchVoices, voiceKey } from '../voices';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { Button, Header, Segmented } from '../ui';
 
 type Item = { fr: string; ru: string; card: StudyCard };
 type Mode = 'translate' | 'dictation';
+type Lang = 'fr' | 'ru'; // dictation: hear the word in French or in Russian, always type French
 const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'ë', 'œ', "'"];
 
 export function WriteScreen() {
@@ -16,6 +18,7 @@ export function WriteScreen() {
   const c = useColors();
   const [mode, setMode] = useState<Mode>('translate');
   const dictation = mode === 'dictation';
+  const [lang, setLang] = useState<Lang>('fr');
   const queue = useRef<Item[]>([]);
   const [item, setItem] = useState<Item | null>(null);
   const [text, setText] = useState('');
@@ -25,7 +28,8 @@ export function WriteScreen() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   // Dictation: the word is only heard, so skip prompts that are two words at once ("A / B").
-  const next = (m: Mode = mode) => {
+  const say = (it: Item, l: Lang = lang, slow = false) => (l === 'ru' ? sayRussian(it.ru, slow) : sayFrench(it.fr, slow));
+  const next = (m: Mode = mode, l: Lang = lang) => {
     const fill = () => shuffle(writeItems(enabledCards)).filter((x) => m === 'translate' || !x.fr.includes('/'));
     if (!queue.current.length) queue.current = fill();
     const it = queue.current.shift() ?? null;
@@ -33,14 +37,24 @@ export function WriteScreen() {
     setText('');
     setSel({ start: 0, end: 0 });
     setResult(null);
-    if (it && m === 'dictation') sayFrench(it.fr); // called from a tap, so browsers allow the sound
+    if (!it || m !== 'dictation') return;
+    if (l === 'fr') { sayFrench(it.fr); return; } // called from a tap, so browsers allow the sound
+    // Russian audio comes from the server: fetch this one and the next few, play at once when it is already here.
+    const ahead = fetchVoices([it.ru, ...queue.current.slice(0, 20).map((x) => x.ru)], 'ru');
+    if (fetched.has(voiceKey(it.ru, 'ru'))) sayRussian(it.ru);
+    else ahead.then(() => sayRussian(it.ru));
+  };
+  const switchLang = (l: Lang) => {
+    if (l === lang) return;
+    setLang(l);
+    next(mode, l);
   };
   const switchMode = (m: Mode) => {
     if (m === mode) return;
     setMode(m);
     queue.current = [];
     setScore({ right: 0, total: 0 });
-    next(m);
+    next(m, lang);
   };
 
   // New queue when the chosen sets change.
@@ -74,14 +88,17 @@ export function WriteScreen() {
       <Header title="Письмо" subtitle={score.total ? `${score.right} / ${score.total}` : undefined}
         right={<Button title="Пропустить" kind="text" icon="play-skip-forward-outline" onPress={() => next()} />} />
       <Segmented options={[{ value: 'translate', label: 'Перевод' }, { value: 'dictation', label: 'Диктант' }]} value={mode} onChange={switchMode} />
+      {dictation ? (
+        <Segmented options={[{ value: 'fr', label: 'На французском' }, { value: 'ru', label: 'На русском' }]} value={lang} onChange={switchLang} />
+      ) : null}
       <View style={[styles.card, shadow, { backgroundColor: c.surface, borderColor: c.line }]}>
         {dictation && item ? (
           <View style={styles.listen}>
-            <Pressable onPress={() => sayFrench(item.fr)} accessibilityRole="button" accessibilityLabel="Послушать"
+            <Pressable onPress={() => say(item)} accessibilityRole="button" accessibilityLabel="Послушать"
               style={({ pressed }) => [styles.play, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}>
               <Ionicons name="volume-high" size={34} color={c.onAccent} />
             </Pressable>
-            <Pressable onPress={() => sayFrench(item.fr, true)} accessibilityRole="button" accessibilityLabel="Медленно" hitSlop={8}
+            <Pressable onPress={() => say(item, lang, true)} accessibilityRole="button" accessibilityLabel="Медленно" hitSlop={8}
               style={({ pressed }) => [styles.slow, { backgroundColor: c.soft, opacity: pressed ? 0.7 : 1 }]}>
               <Ionicons name="hourglass-outline" size={16} color={c.accent} />
               <Text style={{ color: c.accent, fontWeight: '700', fontSize: 14 }}>Медленно</Text>
@@ -102,7 +119,7 @@ export function WriteScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
-          placeholder={dictation ? 'Что вы слышите' : 'По-французски'}
+          placeholder={dictation && lang === 'fr' ? 'Что вы слышите' : 'По-французски'}
           placeholderTextColor={c.muted}
           returnKeyType="done"
           onSubmitEditing={check}

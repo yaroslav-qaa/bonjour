@@ -1,7 +1,7 @@
-// Audio for imported words (web): fetched once from the import service, kept in the browser's Cache Storage,
+// Audio for imported words, and Russian audio for dictation (web): fetched once from the import service, kept in the browser's Cache Storage,
 // and turned into blob URLs at start, so a tap can play it at once (iPhone needs play() inside the tap).
 import { Platform } from 'react-native';
-import { audioKey, speakable } from './say';
+import { audioKey, russianSpeakable, speakable } from './say';
 import recorded from './data/audio.json';
 
 const URL_ = (process.env.EXPO_PUBLIC_IMPORT_URL ?? '').replace(/\/$/, '');
@@ -10,7 +10,7 @@ const STORE = 'bonjour-voice-v1';
 
 /** Keys of preset words with a recording in public/audio. */
 export const RECORDED = new Set<string>(recorded as string[]);
-/** Imported words with fetched audio: key -> blob URL. */
+/** Fetched audio: voiceKey -> blob URL. */
 export const fetched = new Map<string, string>();
 
 const cacheApi = Platform.OS === 'web' && typeof caches !== 'undefined' ? caches : undefined;
@@ -30,6 +30,10 @@ function load(): Promise<void> {
 }
 load();
 
+export type Lang = 'fr' | 'ru';
+/** Storage key: French uses audioKey, Russian the same with an "ru" prefix. */
+export const voiceKey = (text: string, lang: Lang = 'fr') => (lang === 'ru' ? 'ru' + audioKey(russianSpeakable(text)) : audioKey(text));
+
 function toBlob(b64: string): Blob {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -37,16 +41,16 @@ function toBlob(b64: string): Blob {
   return new Blob([bytes], { type: 'audio/mpeg' });
 }
 
-/** Fetches audio for the imported words that have none yet. Safe to call often. */
-export async function fetchVoices(frs: string[]) {
+/** Fetches audio for the texts that have none yet (no recording, not fetched before). Safe to call often. */
+export async function fetchVoices(frs: string[], lang: Lang = 'fr') {
   if (!cacheApi || !URL_) return;
   await load();
   const want = new Map<string, string>(); // speakable text -> key
   for (const fr of frs) {
-    const key = audioKey(fr);
+    const key = voiceKey(fr, lang);
     if (RECORDED.has(key) || fetched.has(key) || asked.has(key)) continue;
     asked.add(key);
-    want.set(speakable(fr), key);
+    want.set(lang === 'ru' ? russianSpeakable(fr) : speakable(fr), key);
   }
   const texts = [...want.keys()];
   for (let i = 0; i < texts.length; i += 100) {
@@ -54,7 +58,7 @@ export async function fetchVoices(frs: string[]) {
       const res = await fetch(URL_ + '/tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-app-token': TOKEN },
-        body: JSON.stringify({ texts: texts.slice(i, i + 100) }),
+        body: JSON.stringify({ texts: texts.slice(i, i + 100), lang }),
       });
       if (!res.ok) return; // not set up on the server, or busy: the device voice is used meanwhile
       const { audio } = (await res.json()) as { audio?: Record<string, string> };

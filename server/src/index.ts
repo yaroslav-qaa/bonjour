@@ -51,8 +51,8 @@ createServer(async (req, res) => {
   if (req.url === '/tts') {
     if (!TTS_KEY) return send(res, 503, { error: 'Озвучка не настроена.' });
     try {
-      const body = JSON.parse(await readBody(req)) as { texts?: unknown };
-      return send(res, 200, { audio: await speakAll(body.texts) });
+      const body = JSON.parse(await readBody(req)) as { texts?: unknown; lang?: unknown };
+      return send(res, 200, { audio: await speakAll(body.texts, body.lang === 'ru' ? 'ru' : 'fr') });
     } catch (e) {
       if (e instanceof TtsError || e instanceof SyntaxError || e instanceof InputError) return send(res, 400, { error: e.message });
       console.error(e);

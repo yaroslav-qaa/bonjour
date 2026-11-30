@@ -2,8 +2,8 @@ import { setAudioModeAsync } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 import { tell } from './dialog';
-import { audioKey, speakable } from './say';
-import { fetched, RECORDED } from './voices';
+import { russianSpeakable, speakable } from './say';
+import { fetched, RECORDED, voiceKey } from './voices';
 
 export { speakable } from './say';
 
@@ -23,14 +23,20 @@ type WebSpeech = {
 const web = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as unknown as { speechSynthesis?: WebSpeech }).speechSynthesis : undefined;
 // On iPhone, speech is muted by the ring/silent switch unless the app's audio is set to play anyway.
 if (Platform.OS !== 'web') setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-let frVoice: ReturnType<WebSpeech['getVoices']>[number] | undefined;
+type Voice = ReturnType<WebSpeech['getVoices']>[number];
+let frVoice: Voice | undefined;
+let ruVoice: Voice | undefined;
 
-function pickVoice() {
+function best(lang: 'fr' | 'ru'): Voice | undefined {
   if (!web) return;
-  const fr = web.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith('fr'));
-  const rank = (v: (typeof fr)[number]) =>
-    (v.lang.toLowerCase().replace('_', '-') === 'fr-fr' ? 4 : 0) + (/google|thomas|amélie|amelie|audrey|natural|online|premium|enhanced/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
-  frVoice = fr.sort((a, b) => rank(b) - rank(a))[0];
+  const all = web.getVoices().filter((v) => v.lang.replace('_', '-').toLowerCase().startsWith(lang));
+  const rank = (v: Voice) =>
+    (v.lang.toLowerCase().replace('_', '-') === lang + '-' + lang ? 4 : 0) + (/google|thomas|amélie|amelie|audrey|milena|natural|online|premium|enhanced/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  return all.sort((x, y) => rank(y) - rank(x))[0];
+}
+function pickVoice() {
+  frVoice = best('fr');
+  ruVoice = best('ru');
 }
 if (web) {
   pickVoice();
@@ -50,8 +56,8 @@ export function canSpeakFrench(): boolean {
 let player: HTMLAudioElement | undefined;
 
 /** Plays the recorded file for this text if there is one; false means use the device voice. */
-function playRecorded(fr: string, slow: boolean): boolean {
-  const key = audioKey(fr);
+function playRecorded(fr: string, slow: boolean, lang: 'fr' | 'ru' = 'fr'): boolean {
+  const key = voiceKey(fr, lang);
   const src = RECORDED.has(key) ? 'audio/' + key + '.mp3' : fetched.get(key);
   if (!src || typeof Audio === 'undefined') return false;
   if (web?.speaking) web.cancel();
@@ -60,7 +66,7 @@ function playRecorded(fr: string, slow: boolean): boolean {
   a.src = src;
   a.defaultPlaybackRate = a.playbackRate = slow ? 0.7 : 1;
   (a as unknown as { preservesPitch?: boolean }).preservesPitch = true;
-  a.play().catch(() => sayWithVoice(fr, slow));
+  a.play().catch(() => (lang === 'ru' ? sayRussian(fr, slow, true) : sayWithVoice(fr, slow)));
   return true;
 }
 
@@ -90,5 +96,27 @@ function sayWithVoice(fr: string, slow: boolean) {
   try { if (frVoice) u.voice = frVoice; } catch { /* keep just the language */ }
   u.rate = slow ? 0.6 : 0.9;
   web.resume?.(); // Chrome can get stuck in a paused state
+  web.speak(u);
+}
+
+/** Say a Russian word (dictation from Russian): fetched Google audio when there is some, else the device voice. */
+export function sayRussian(ru: string, slow = false, voiceOnly = false) {
+  const text = russianSpeakable(ru);
+  if (!web) {
+    Speech.stop();
+    Speech.speak(text, { language: 'ru-RU', rate: slow ? 0.6 : 0.95 });
+    return;
+  }
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session && session.type !== 'playback') session.type = 'playback';
+  if (!voiceOnly && playRecorded(ru, slow, 'ru')) return;
+  if (!ruVoice) pickVoice();
+  if (web.speaking || web.pending) web.cancel();
+  const Utterance = (window as unknown as { SpeechSynthesisUtterance: new (t: string) => Record<string, unknown> }).SpeechSynthesisUtterance;
+  const u = new Utterance(text);
+  u.lang = ruVoice?.lang ?? 'ru-RU';
+  try { if (ruVoice) u.voice = ruVoice; } catch { /* keep just the language */ }
+  u.rate = slow ? 0.7 : 0.95;
+  web.resume?.();
   web.speak(u);
 }

@@ -24,3 +24,8 @@ export function audioKey(fr: string): string {
   }
   return h.toString(16).padStart(8, '0');
 }
+
+/** Russian text for the voice: notes in brackets are not read ("Они (м.р.)" -> "Они", "Вежливый(-ая)" -> "Вежливый"). */
+export function russianSpeakable(ru: string): string {
+  return speakable(ru.replace(/\s*\([^)]*\)/g, ''));
+}

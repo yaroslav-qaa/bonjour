@@ -9,9 +9,11 @@ const sets: Set[] = [
   ...JSON.parse(readFileSync(new URL('../src/data/extra.json', import.meta.url), 'utf8')),
 ];
 const seen = new Map<string, string>();
-for (const s of sets) for (const c of s.cards) {
-  const key = audioKey(c.fr);
-  const text = speakable(c.fr);
+// Whole cards (study, dictionary) and their parts: the writing page splits "A / B" into two prompts.
+const texts = sets.flatMap((s) => s.cards).flatMap((c) => [c.fr, ...(/\s\/\s/.test(c.fr) ? c.fr.split(/\s+\/\s+/) : [])]);
+for (const fr of texts) {
+  const key = audioKey(fr);
+  const text = speakable(fr);
   if (seen.has(key) && seen.get(key) !== text) throw new Error('hash clash: ' + text + ' / ' + seen.get(key));
   seen.set(key, text);
 }

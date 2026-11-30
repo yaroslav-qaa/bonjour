@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { audioKey, speakable } from '../src/say.ts';
+import { audioKey, russianSpeakable, speakable } from '../src/say.ts';
 
 test('speakable drops feminine marks, joins parts and squeezes spaces', () => {
   assert.equal(speakable('Enchanté(e)'), 'Enchanté');
@@ -21,7 +21,13 @@ test('every preset word has a recording', () => {
   const have = new Set<string>(read('audio.json'));
   const missing = [...read('cards.json'), ...read('extra.json')]
     .flatMap((s: { cards: { fr: string }[] }) => s.cards)
-    .filter((c) => !have.has(audioKey(c.fr)))
-    .map((c) => c.fr);
+    .flatMap((c) => [c.fr, ...c.fr.split(/\s+\/\s+/)])
+    .filter((fr) => !have.has(audioKey(fr)));
   assert.deepEqual(missing, []);
+});
+
+test('russianSpeakable leaves out notes in brackets', () => {
+  assert.equal(russianSpeakable('Они (м.р. или смешанная группа)'), 'Они');
+  assert.equal(russianSpeakable('Вежливый(-ая)'), 'Вежливый');
+  assert.equal(russianSpeakable('Кафе / Кофе'), 'Кафе, Кофе');
 });
