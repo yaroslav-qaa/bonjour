@@ -5,14 +5,17 @@ import { checkWriting, shuffle, writeItems, type StudyCard, type WriteResult } f
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
-import { Button, Header } from '../ui';
+import { Button, Header, Segmented } from '../ui';
 
 type Item = { fr: string; ru: string; card: StudyCard };
+type Mode = 'translate' | 'dictation';
 const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'ë', 'œ', "'"];
 
 export function WriteScreen() {
   const { enabledCards } = useStore();
   const c = useColors();
+  const [mode, setMode] = useState<Mode>('translate');
+  const dictation = mode === 'dictation';
   const queue = useRef<Item[]>([]);
   const [item, setItem] = useState<Item | null>(null);
   const [text, setText] = useState('');
@@ -21,12 +24,23 @@ export function WriteScreen() {
   const [score, setScore] = useState({ right: 0, total: 0 });
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
-  const next = () => {
-    if (!queue.current.length) queue.current = shuffle(writeItems(enabledCards));
-    setItem(queue.current.shift() ?? null);
+  // Dictation: the word is only heard, so skip prompts that are two words at once ("A / B").
+  const next = (m: Mode = mode) => {
+    const fill = () => shuffle(writeItems(enabledCards)).filter((x) => m === 'translate' || !x.fr.includes('/'));
+    if (!queue.current.length) queue.current = fill();
+    const it = queue.current.shift() ?? null;
+    setItem(it);
     setText('');
     setSel({ start: 0, end: 0 });
     setResult(null);
+    if (it && m === 'dictation') sayFrench(it.fr); // called from a tap, so browsers allow the sound
+  };
+  const switchMode = (m: Mode) => {
+    if (m === mode) return;
+    setMode(m);
+    queue.current = [];
+    setScore({ right: 0, total: 0 });
+    next(m);
   };
 
   // New queue when the chosen sets change.
@@ -58,9 +72,24 @@ export function WriteScreen() {
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
       <Header title="Письмо" subtitle={score.total ? `${score.right} / ${score.total}` : undefined}
-        right={<Button title="Пропустить" kind="text" icon="play-skip-forward-outline" onPress={next} />} />
+        right={<Button title="Пропустить" kind="text" icon="play-skip-forward-outline" onPress={() => next()} />} />
+      <Segmented options={[{ value: 'translate', label: 'Перевод' }, { value: 'dictation', label: 'Диктант' }]} value={mode} onChange={switchMode} />
       <View style={[styles.card, shadow, { backgroundColor: c.surface, borderColor: c.line }]}>
-        <Text style={[styles.word, { color: c.ink }]}>{item ? item.ru : '—'}</Text>
+        {dictation && item ? (
+          <View style={styles.listen}>
+            <Pressable onPress={() => sayFrench(item.fr)} accessibilityRole="button" accessibilityLabel="Послушать"
+              style={({ pressed }) => [styles.play, { backgroundColor: c.accent, opacity: pressed ? 0.8 : 1 }]}>
+              <Ionicons name="volume-high" size={34} color={c.onAccent} />
+            </Pressable>
+            <Pressable onPress={() => sayFrench(item.fr, true)} accessibilityRole="button" accessibilityLabel="Медленно" hitSlop={8}
+              style={({ pressed }) => [styles.slow, { backgroundColor: c.soft, opacity: pressed ? 0.7 : 1 }]}>
+              <Ionicons name="hourglass-outline" size={16} color={c.accent} />
+              <Text style={{ color: c.accent, fontWeight: '700', fontSize: 14 }}>Медленно</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text style={[styles.word, { color: c.ink }]}>{item ? item.ru : '—'}</Text>
+        )}
       </View>
       <View style={styles.form}>
         <TextInput
@@ -73,7 +102,7 @@ export function WriteScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
-          placeholder="По-французски"
+          placeholder={dictation ? 'Что вы слышите' : 'По-французски'}
           placeholderTextColor={c.muted}
           returnKeyType="done"
           onSubmitEditing={check}
@@ -83,13 +112,13 @@ export function WriteScreen() {
         />
         <Button title={result ? 'Дальше' : 'Проверить'} onPress={check} disabled={!item} style={{ paddingHorizontal: 18 }} />
       </View>
-      <View style={styles.accents}>
+      {result ? null : <View style={styles.accents}>
         {ACCENTS.map((ch) => (
           <Pressable key={ch} onPress={() => insert(ch)} style={({ pressed }) => [styles.acc, { backgroundColor: pressed ? c.soft : c.surface, borderColor: c.line }]} accessibilityLabel={'Вставить ' + ch}>
             <Text style={{ color: c.ink, fontSize: 18 }}>{ch}</Text>
           </Pressable>
         ))}
-      </View>
+      </View>}
       {result && item ? (
         <View style={[styles.res, { backgroundColor: ok ? c.soft : c.dangerBg }]}>
           <View style={styles.resRow}>
@@ -104,6 +133,7 @@ export function WriteScreen() {
               <Ionicons name="volume-high" size={20} color={c.accent} />
             </Pressable>
           </View>
+          {dictation ? <Text style={{ color: c.ink, fontWeight: '600' }}>{item.ru}</Text> : null}
           {item.card.say ? <Text style={{ color: c.ink }}>{item.card.say}{item.card.note ? ' ' + item.card.note : ''}</Text> : null}
           {!ok ? <Text style={{ color: c.muted, textDecorationLine: 'line-through' }}>{text}</Text> : null}
         </View>
@@ -116,6 +146,9 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, gap: 14, paddingBottom: 32 },
   card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 40, paddingBottom: 40, paddingHorizontal: 20, alignItems: 'center' },
   word: { fontSize: 32, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
+  listen: { alignItems: 'center', gap: 14 },
+  play: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
+  slow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   form: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, minWidth: 0, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 18 },
   accents: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

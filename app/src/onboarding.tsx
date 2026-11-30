@@ -48,6 +48,7 @@ export const TIPS: Record<string, Tip> = {
     points: [
       { icon: 'create-outline', text: 'Напишите слово по-французски' },
       { icon: 'text-outline', text: 'Акценты на кнопках под полем' },
+      { icon: 'volume-high-outline', text: 'Диктант: напишите то, что слышите' },
     ],
     button: 'Понятно',
   },

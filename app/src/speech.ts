@@ -50,11 +50,12 @@ export function canSpeakFrench(): boolean {
   return !!frVoice || web.getVoices().length === 0; // voices may still be loading
 }
 
-export function sayFrench(fr: string) {
+/** Say a French word or phrase; slow is for dictation. */
+export function sayFrench(fr: string, slow = false) {
   const text = speakable(fr);
   if (!web) {
     Speech.stop();
-    Speech.speak(text, { language: 'fr-FR', rate: 0.85 });
+    Speech.speak(text, { language: 'fr-FR', rate: slow ? 0.5 : 0.85 });
     return;
   }
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
@@ -66,7 +67,7 @@ export function sayFrench(fr: string) {
   const u = new Utterance(text);
   u.lang = frVoice?.lang ?? 'fr-FR';
   try { if (frVoice) u.voice = frVoice; } catch { /* keep just the language */ }
-  u.rate = 0.9;
+  u.rate = slow ? 0.6 : 0.9;
   web.resume?.(); // Chrome can get stuck in a paused state
   web.speak(u);
 }
