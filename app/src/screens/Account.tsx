@@ -32,7 +32,7 @@ export function AccountForm({ start = 'signup', onDone }: { start?: 'signup' | '
     <View style={styles.wrap}>
       {confirm ? (
         <Text style={[styles.info, { color: c.ink, backgroundColor: c.soft }]}>
-          Мы отправили письмо на {email.trim()}. Откройте ссылку из него, вернитесь сюда и войдите.
+          Подтвердите почту {email.trim()} и войдите.
         </Text>
       ) : null}
       <TextInput
@@ -41,7 +41,7 @@ export function AccountForm({ start = 'signup', onDone }: { start?: 'signup' | '
         accessibilityLabel="Почта" returnKeyType="next"
       />
       <TextInput
-        style={input} value={password} onChangeText={setPassword} placeholder="Пароль (не меньше 6 символов)" placeholderTextColor={c.muted}
+        style={input} value={password} onChangeText={setPassword} placeholder="Пароль, от 6 символов" placeholderTextColor={c.muted}
         secureTextEntry autoCapitalize="none" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
         textContentType={mode === 'signup' ? 'newPassword' : 'password'} accessibilityLabel="Пароль"
         returnKeyType="go" onSubmitEditing={submit}
@@ -76,9 +76,6 @@ export function AccountScreen({ onBack }: { onBack: () => void }) {
     <ScrollView contentContainerStyle={screen.wrap} keyboardShouldPersistTaps="handled">
       <BackLink label="Прогресс" onPress={onBack} />
       <Text style={[screen.h1, { color: c.ink }]}>Аккаунт</Text>
-      <Text style={{ color: c.muted, fontSize: 15 }}>
-        С аккаунтом план и выученные слова хранятся в облаке и появляются на всех ваших устройствах. То, что уже выучено на этом телефоне, сохранится.
-      </Text>
       <AccountForm onDone={onBack} />
     </ScrollView>
   );

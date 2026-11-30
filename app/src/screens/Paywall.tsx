@@ -10,10 +10,10 @@ const TERMS = process.env.EXPO_PUBLIC_TERMS_URL || 'https://www.apple.com/legal/
 const PRIVACY = process.env.EXPO_PUBLIC_PRIVACY_URL || '';
 
 const BENEFITS: { icon: IconName; text: string }[] = [
-  { icon: 'albums-outline', text: 'Все 47 наборов и новые темы' },
-  { icon: 'camera-outline', text: 'Свои наборы из фото и документов' },
-  { icon: 'map-outline', text: 'Личный план и напоминания' },
-  { icon: 'cloud-done-outline', text: 'Прогресс на всех устройствах' },
+  { icon: 'albums-outline', text: 'Все наборы' },
+  { icon: 'camera-outline', text: 'Слова из фото' },
+  { icon: 'map-outline', text: 'Личный план' },
+  { icon: 'cloud-done-outline', text: 'Синхронизация' },
 ];
 
 /** Subscription step: 14 days free, then a yearly or monthly plan from the App Store / Google Play. */
@@ -57,7 +57,6 @@ export function PaywallScreen({ onDone }: { onDone: () => void }) {
           <Text style={[styles.h1, { color: c.ink }]} accessibilityRole="header">
             {trial ? `${trial} дней бесплатно` : 'Bonjour Premium'}
           </Text>
-          <Text style={[styles.lead, { color: c.muted }]}>Полный доступ ко всему. Отменить можно в любой момент.</Text>
         </View>
 
         {plans.length ? (
@@ -82,7 +81,7 @@ export function PaywallScreen({ onDone }: { onDone: () => void }) {
             })}
           </View>
         ) : (
-          <View style={styles.loading}><ActivityIndicator color={c.accent} /><Text style={{ color: c.muted }}>Загружаю цены из {store}…</Text></View>
+          <View style={styles.loading}><ActivityIndicator color={c.accent} /><Text style={{ color: c.muted }}>{store}…</Text></View>
         )}
 
         <View style={[styles.card, shadow, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -98,9 +97,9 @@ export function PaywallScreen({ onDone }: { onDone: () => void }) {
         {trial ? (
           <View style={styles.timeline}>
             {[
-              { icon: 'lock-open' as IconName, title: 'Сегодня', text: 'Полный доступ, без оплаты' },
-              { icon: 'notifications' as IconName, title: formatDate(end - 2 * 864e5), text: 'Напомним, что пробный период заканчивается' },
-              { icon: 'card' as IconName, title: formatDate(end), text: plan ? `Первая оплата: ${priceLine(plan)}` : 'Первая оплата' },
+              { icon: 'lock-open' as IconName, title: 'Сегодня', text: 'Бесплатно' },
+              { icon: 'notifications' as IconName, title: formatDate(end - 2 * 864e5), text: 'Напоминание' },
+              { icon: 'card' as IconName, title: formatDate(end), text: plan ? priceLine(plan) : 'Оплата' },
             ].map((s, i, all) => (
               <View key={i} style={styles.step}>
                 <View style={{ alignItems: 'center' }}>
@@ -118,7 +117,7 @@ export function PaywallScreen({ onDone }: { onDone: () => void }) {
 
         {error ? <Text style={[styles.err, { backgroundColor: c.dangerBg, color: c.danger }]}>{error}</Text> : null}
         {demo ? (
-          <Text style={[styles.small, { color: c.muted }]}>Демо-режим: магазин ещё не подключён, цены для примера, оплаты не будет.</Text>
+          <Text style={[styles.small, { color: c.muted }]}>Демо, без оплаты</Text>
         ) : null}
       </ScrollView>
 
@@ -126,16 +125,16 @@ export function PaywallScreen({ onDone }: { onDone: () => void }) {
         {busy ? (
           <View style={[styles.busy, { backgroundColor: c.accent }]}><ActivityIndicator color={c.onAccent} /></View>
         ) : (
-          <Button title={trial ? 'Попробовать бесплатно' : 'Оформить подписку'} onPress={start} disabled={!plan} />
+          <Button title={trial ? 'Попробовать бесплатно' : 'Подписаться'} onPress={start} disabled={!plan} />
         )}
         <Text style={[styles.small, { color: c.muted }]}>
           {plan
             ? (trial ? `${trial} дней бесплатно, потом ${priceLine(plan)}. ` : `${priceLine(plan)}. `) +
-              `Подписка продлевается автоматически, пока вы её не отмените в настройках ${store} хотя бы за сутки до конца периода.`
+              `Автопродление, отмена в ${store} за сутки до конца периода.`
             : ''}
         </Text>
         <View style={styles.links}>
-          <Pressable accessibilityRole="button" onPress={doRestore} hitSlop={8}><Text style={[styles.link, { color: c.accent }]}>Восстановить покупки</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={doRestore} hitSlop={8}><Text style={[styles.link, { color: c.accent }]}>Восстановить</Text></Pressable>
           <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS)} hitSlop={8}><Text style={[styles.link, { color: c.muted }]}>Условия</Text></Pressable>
           {PRIVACY ? (
             <Pressable accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY)} hitSlop={8}><Text style={[styles.link, { color: c.muted }]}>Конфиденциальность</Text></Pressable>
@@ -150,7 +149,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   wrap: { padding: 20, gap: 18, paddingBottom: 24 },
   h1: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
-  lead: { fontSize: 16, textAlign: 'center', lineHeight: 22, maxWidth: 320 },
   card: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 6 },
   benefit: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
   timeline: { paddingHorizontal: 4 },

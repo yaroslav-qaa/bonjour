@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { buildSession, dayKey, learnedOn, LEARNED_AT, plural, shuffle, step, streak, type StudyCard } from '../logic';
+import { buildSession, dayKey, learnedOn, plural, shuffle, streak, type StudyCard } from '../logic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
@@ -140,7 +140,6 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const now = new Date();
   const today = learnedOn(state.days, dayKey(now));
   const s = streak(state.days, state.goal, now);
-  const learnedTotal = enabledCards.filter((x) => step(state.progress, x) >= LEARNED_AT).length;
 
   const front = state.dir === 'fr' ? 'fr' : 'ru';
   const back = state.dir === 'fr' ? 'ru' : 'fr';
@@ -148,20 +147,17 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const side = (which: 'fr' | 'ru', hint: boolean) =>
     which === 'fr' ? (
       <>
-        <Text style={[styles.tag, { color: c.accent, backgroundColor: c.soft }]}>FRANÇAIS</Text>
         <Pressable accessibilityLabel="Произнести" onPress={() => card && sayFrench(card.fr)} style={[styles.speak, { backgroundColor: c.soft }]} hitSlop={8}>
           <Ionicons name="volume-high" size={22} color={c.accent} />
         </Pressable>
         <Text style={[styles.word, { color: c.ink }]}>{card?.fr}</Text>
         {card?.say ? <Text style={[styles.say, { color: c.accent }]}>{card.say}</Text> : null}
-        {card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
-        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите, чтобы увидеть перевод</Text> : null}
+        {!hint && card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
       </>
     ) : (
       <>
-        <Text style={[styles.tag, { color: c.muted, backgroundColor: c.chip }]}>ПЕРЕВОД</Text>
         <Text style={[styles.word, { color: c.ink }]}>{card?.ru}</Text>
-        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите, чтобы увидеть по-французски</Text> : null}
+        {!hint && card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
       </>
     );
 
@@ -179,19 +175,16 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
       <View style={styles.done}>
         <IconTile icon="albums-outline" size={72} />
         <Text style={[styles.doneTitle, { color: c.ink }]}>Нет карточек</Text>
-        <Text style={[styles.doneText, { color: c.muted }]}>Включите хотя бы один набор во вкладке «Наборы».</Text>
-        <Button title="Открыть наборы" onPress={() => go('sets')} style={styles.doneBtn} />
+        <Button title="Наборы" onPress={() => go('sets')} style={styles.doneBtn} />
       </View>
     );
   } else if (!card) {
     body = (
       <View style={styles.done}>
         <IconTile icon="checkmark-done" size={72} tone="solid" />
-        <Text style={[styles.doneTitle, { color: c.ink }]}>Сессия готова</Text>
-        <Text style={[styles.doneText, { color: c.muted }]}>
-          Вы прошли {plural(size, 'карточку', 'карточки', 'карточек')}. Слова, которые вы не знали, появятся снова в следующей сессии.
-        </Text>
-        <Button title="Ещё 20 карточек" onPress={() => start()} style={styles.doneBtn} />
+        <Text style={[styles.doneTitle, { color: c.ink }]}>Готово</Text>
+        <Text style={[styles.doneText, { color: c.muted }]}>{plural(size, 'карточка', 'карточки', 'карточек')}</Text>
+        <Button title="Ещё 20" onPress={() => start()} style={styles.doneBtn} />
       </View>
     );
   } else {
@@ -222,14 +215,9 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
         <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.swipeSide}>
             <View style={[styles.swipeIcon, { backgroundColor: c.surface, borderColor: c.line }]}><Ionicons name="close" size={22} color={c.noFg} /></View>
-            <Text style={[styles.swipeText, { color: c.noFg }]}>Не знаю</Text>
           </View>
-          <View style={styles.swipeMidWrap}>
-            <Ionicons name="swap-horizontal" size={16} color={c.muted} />
-            <Text style={[styles.swipeMid, { color: c.muted }]}>свайп</Text>
-          </View>
+          <Ionicons name="swap-horizontal" size={18} color={c.muted} />
           <View style={[styles.swipeSide, { justifyContent: 'flex-end' }]}>
-            <Text style={[styles.swipeText, { color: c.accent }]}>Знаю</Text>
             <View style={[styles.swipeIcon, { backgroundColor: c.accent, borderColor: c.accent }]}><Ionicons name="checkmark" size={22} color={c.onAccent} /></View>
           </View>
         </View>
@@ -241,7 +229,6 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     <View style={styles.wrap}>
       <Header
         title="Учить"
-        subtitle={`Выучено ${learnedTotal} из ${enabledCards.length}`}
         right={
           <Segmented
             style={{ width: 150 }}
@@ -252,20 +239,21 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
         }
       />
       <Pressable onPress={() => go('progress')} accessibilityRole="button" style={({ pressed }) => [styles.today, shadow, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-        <IconTile icon={today >= state.goal ? 'checkmark' : 'flame'} size={38} tone={today >= state.goal ? 'solid' : 'accent'} />
+        <IconTile icon={today >= state.goal ? 'checkmark' : 'flag'} size={38} tone={today >= state.goal ? 'solid' : 'accent'} />
         <View style={{ flex: 1, gap: 6 }}>
           <View style={styles.todayRow}>
-            <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>
-              Сегодня {today} из {state.goal}{today >= state.goal ? ' · цель выполнена' : ''}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 13 }}>Серия {plural(s, 'день', 'дня', 'дней')}</Text>
+            <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>{today} / {state.goal}</Text>
+            <View style={styles.streak}>
+              <Ionicons name="flame" size={14} color={c.accent} />
+              <Text style={{ color: c.muted, fontSize: 13, fontWeight: '600' }}>{s}</Text>
+            </View>
           </View>
           <Bar value={today / state.goal} />
         </View>
         <Ionicons name="chevron-forward" size={18} color={c.muted} />
       </Pressable>
       <View style={styles.meta}>
-        <Text style={[styles.metaText, { color: c.muted }]}>{size && card ? `Карточка ${Math.min(done + 1, size)} из ${size}` : ''}</Text>
+        <Text style={[styles.metaText, { color: c.muted }]}>{size && card ? `${Math.min(done + 1, size)} / ${size}` : ''}</Text>
         {label ? <Text style={[styles.metaText, { color: c.accent, fontWeight: '600' }]} numberOfLines={1}>{label}</Text> : null}
       </View>
       {body}
@@ -284,21 +272,17 @@ const styles = StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth,
     padding: 24, alignItems: 'center', justifyContent: 'center', gap: 10, backfaceVisibility: 'hidden',
   },
-  tag: { position: 'absolute', top: 18, left: 18, fontSize: 11, fontWeight: '700', letterSpacing: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
   speak: { position: 'absolute', top: 12, right: 12, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   word: { fontSize: 36, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   say: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   note: { fontSize: 14, textAlign: 'center', maxWidth: 300, lineHeight: 20 },
-  hint: { position: 'absolute', bottom: 18, left: 12, right: 12, fontSize: 13, textAlign: 'center' },
   stamp: { position: 'absolute', top: 22, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2.5, fontSize: 18, fontWeight: '800', overflow: 'hidden' },
   stampYes: { left: 22, transform: [{ rotate: '-8deg' }] },
   stampNo: { right: 22, transform: [{ rotate: '8deg' }] },
   swipeHint: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingTop: 2 },
   swipeSide: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   swipeIcon: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  swipeText: { fontSize: 15, fontWeight: '700' },
-  swipeMidWrap: { alignItems: 'center', gap: 2 },
-  swipeMid: { fontSize: 12 },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   center: { textAlign: 'center', marginTop: 40 },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 8 },
   doneTitle: { fontSize: 26, fontWeight: '800', textAlign: 'center', letterSpacing: -0.4 },

@@ -57,11 +57,10 @@ export function WriteScreen() {
   const ok = result === 'exact' || result === 'accents';
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-      <Header title="Письмо" subtitle={`Верно ${score.right} из ${score.total}`}
+      <Header title="Письмо" subtitle={score.total ? `${score.right} / ${score.total}` : undefined}
         right={<Button title="Пропустить" kind="text" icon="play-skip-forward-outline" onPress={next} />} />
       <View style={[styles.card, shadow, { backgroundColor: c.surface, borderColor: c.line }]}>
-        <Text style={[styles.tag, { color: c.accent, backgroundColor: c.soft }]}>НАПИШИТЕ ПО-ФРАНЦУЗСКИ</Text>
-        <Text style={[styles.word, { color: c.ink }]}>{item ? item.ru : 'Включите наборы во вкладке «Наборы»'}</Text>
+        <Text style={[styles.word, { color: c.ink }]}>{item ? item.ru : '—'}</Text>
       </View>
       <View style={styles.form}>
         <TextInput
@@ -74,7 +73,7 @@ export function WriteScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           spellCheck={false}
-          placeholder="Ваш ответ"
+          placeholder="По-французски"
           placeholderTextColor={c.muted}
           returnKeyType="done"
           onSubmitEditing={check}
@@ -96,7 +95,7 @@ export function WriteScreen() {
           <View style={styles.resRow}>
             <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={22} color={ok ? c.accent : c.danger} />
             <Text style={{ color: ok ? c.accent : c.danger, fontSize: 16, fontWeight: '700', flex: 1 }}>
-              {result === 'exact' ? 'Верно' : result === 'accents' ? 'Верно, но проверьте акценты' : 'Неправильно'}
+              {result === 'exact' ? 'Верно' : result === 'accents' ? 'Верно, но с акцентами' : 'Неправильно'}
             </Text>
           </View>
           <View style={styles.resRow}>
@@ -106,7 +105,7 @@ export function WriteScreen() {
             </Pressable>
           </View>
           {item.card.say ? <Text style={{ color: c.ink }}>{item.card.say}{item.card.note ? ' ' + item.card.note : ''}</Text> : null}
-          {!ok ? <Text style={{ color: c.muted }}>Вы написали: {text}</Text> : null}
+          {!ok ? <Text style={{ color: c.muted, textDecorationLine: 'line-through' }}>{text}</Text> : null}
         </View>
       ) : null}
     </ScrollView>
@@ -115,8 +114,7 @@ export function WriteScreen() {
 
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, gap: 14, paddingBottom: 32 },
-  card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 56, paddingBottom: 32, paddingHorizontal: 20, alignItems: 'center' },
-  tag: { position: 'absolute', top: 18, left: 18, fontSize: 11, fontWeight: '700', letterSpacing: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
+  card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 40, paddingBottom: 40, paddingHorizontal: 20, alignItems: 'center' },
   word: { fontSize: 32, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   form: { flexDirection: 'row', gap: 8 },
   input: { flex: 1, minWidth: 0, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 18 },

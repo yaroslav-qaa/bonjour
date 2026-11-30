@@ -133,7 +133,7 @@ function Main() {
             );
           })}
           {screen === 'study' ? (
-            <Text style={[styles.keys, { color: c.muted }]}>Клавиши: → знаю, ← не знаю, пробел переворачивает карточку</Text>
+            <Text style={[styles.keys, { color: c.muted }]}>→ знаю   ← не знаю   пробел</Text>
           ) : null}
         </View>
         <View style={styles.main}>

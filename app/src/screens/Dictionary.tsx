@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { keyOf, plural } from '../logic';
+import { keyOf } from '../logic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { useColors } from '../theme';
@@ -24,13 +24,13 @@ export function DictionaryScreen() {
 
   return (
     <View style={styles.wrap}>
-      <Header title="Словарь" subtitle={q.trim() ? 'Найдено: ' + items.length : plural(items.length, 'слово', 'слова', 'слов') + ' во всех наборах'} />
+      <Header title="Словарь" subtitle={q.trim() ? String(items.length) : undefined} />
       <View style={[styles.searchBox, { backgroundColor: c.surface, borderColor: c.line }]}>
         <Ionicons name="search" size={18} color={c.muted} />
         <TextInput
         value={q}
         onChangeText={setQ}
-        placeholder="Поиск по-французски или по-русски"
+        placeholder="Поиск"
         placeholderTextColor={c.muted}
         autoCorrect={false}
         clearButtonMode="while-editing"
@@ -44,13 +44,13 @@ export function DictionaryScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.list, { backgroundColor: c.surface, borderColor: c.line }]}
         initialNumToRender={20}
-        ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>Ничего не найдено</Text>}
+        ListEmptyComponent={<Text style={[styles.empty, { color: c.muted }]}>Нет слов</Text>}
         renderItem={({ item, index }) => (
           <View style={[styles.item, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
             <View style={{ flex: 1 }}>
               <Text style={[styles.fr, { color: c.ink }]}>{item.fr}</Text>
-              <Text style={{ color: c.ink, fontWeight: '500' }}>{item.ru}</Text>
-              {item.say || item.note ? <Text style={{ color: c.muted, fontSize: 13 }}>{[item.say, item.note].filter(Boolean).join(' ')}</Text> : null}
+              <Text style={{ color: c.muted }}>{item.ru}</Text>
+              {item.say ? <Text style={{ color: c.muted, fontSize: 13 }}>{item.say}</Text> : null}
             </View>
             <Pressable onPress={() => sayFrench(item.fr)} accessibilityLabel={'Произнести ' + item.fr} hitSlop={8} style={[styles.speak, { backgroundColor: c.soft }]}>
               <Ionicons name="volume-high" size={20} color={c.accent} />

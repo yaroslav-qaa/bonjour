@@ -15,23 +15,23 @@ type Step = 'hello' | 'name' | 'level' | 'reason' | 'time' | 'remind' | 'plan' |
 type Option<T> = { value: T; icon: IconName; title: string; sub?: string };
 
 const LEVELS: Option<Level>[] = [
-  { value: 'zero', icon: 'leaf-outline', title: 'С нуля', sub: 'Знаю пару слов вроде bonjour и merci' },
-  { value: 'a1', icon: 'chatbubble-outline', title: 'Немного знаю', sub: 'Могу представиться и заказать кофе (A1)' },
-  { value: 'a2', icon: 'chatbubbles-outline', title: 'Могу объясниться', sub: 'Понимаю простые разговоры и тексты (A2)' },
+  { value: 'zero', icon: 'leaf-outline', title: 'С нуля' },
+  { value: 'a1', icon: 'chatbubble-outline', title: 'Немного знаю', sub: 'A1' },
+  { value: 'a2', icon: 'chatbubbles-outline', title: 'Могу объясниться', sub: 'A2' },
 ];
 const WEB = Platform.OS === 'web'; // browser version: no phone reminders, no store subscription
 const REASONS: Option<Reason>[] = [
-  { value: 'travel', icon: 'airplane-outline', title: 'Путешествия', sub: 'Кафе, город, покупки, дорога' },
-  { value: 'move', icon: 'home-outline', title: 'Переезд', sub: 'Дом, врач, магазины, соседи' },
-  { value: 'work', icon: 'briefcase-outline', title: 'Работа', sub: 'Коллеги, встречи, время' },
-  { value: 'study', icon: 'school-outline', title: 'Учёба или экзамен', sub: 'Грамматика и глаголы' },
-  { value: 'fun', icon: 'color-palette-outline', title: 'Для себя', sub: 'Фильмы, книги, хобби' },
+  { value: 'travel', icon: 'airplane-outline', title: 'Путешествия' },
+  { value: 'move', icon: 'home-outline', title: 'Переезд' },
+  { value: 'work', icon: 'briefcase-outline', title: 'Работа' },
+  { value: 'study', icon: 'school-outline', title: 'Учёба' },
+  { value: 'fun', icon: 'color-palette-outline', title: 'Для себя' },
 ];
 const MINUTES: Option<number>[] = [
-  { value: 5, icon: 'cafe-outline', title: '5 минут', sub: '10 новых слов в день' },
-  { value: 10, icon: 'walk-outline', title: '10 минут', sub: '15 новых слов в день' },
-  { value: 20, icon: 'bicycle-outline', title: '20 минут', sub: '25 новых слов в день' },
-  { value: 30, icon: 'rocket-outline', title: '30 минут', sub: '40 новых слов в день' },
+  { value: 5, icon: 'cafe-outline', title: '5 минут', sub: '10 слов' },
+  { value: 10, icon: 'walk-outline', title: '10 минут', sub: '15 слов' },
+  { value: 20, icon: 'bicycle-outline', title: '20 минут', sub: '25 слов' },
+  { value: 30, icon: 'rocket-outline', title: '30 минут', sub: '40 слов' },
 ];
 const TIMES: Option<string>[] = [
   { value: '08:00', icon: 'partly-sunny-outline', title: 'Утром', sub: '08:00' },
@@ -102,18 +102,14 @@ export function WelcomeScreen() {
           <Ionicons name="chatbubble-ellipses" size={48} color={c.onAccent} />
         </View>
         <Text style={[styles.h1, { color: c.ink, textAlign: 'center' }]}>Bonjour!</Text>
-        <Text style={[styles.lead, { color: c.muted, textAlign: 'center' }]}>
-          Ответьте на несколько вопросов, и я составлю план: какие темы учить и сколько слов в день.
-        </Text>
-        <Button title="Составить мой план" onPress={next} style={{ alignSelf: 'stretch', marginTop: 12 }} />
-        {accountsConfigured && !account ? <Button title="У меня уже есть аккаунт" kind="ghost" onPress={() => setStep('signin')} style={{ alignSelf: 'stretch' }} /> : null}
+        <Button title="Начать" onPress={next} style={{ alignSelf: 'stretch', marginTop: 12 }} />
+        {accountsConfigured && !account ? <Button title="Войти" kind="ghost" onPress={() => setStep('signin')} style={{ alignSelf: 'stretch' }} /> : null}
       </View>
     );
   } else if (step === 'signin') {
     body = (
       <>
         <Text style={[styles.h1, { color: c.ink }]}>Вход</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>Ваш прогресс и план загрузятся с другого устройства.</Text>
         <AccountForm start="signin" onDone={() => setOnboarded(true)} />
       </>
     );
@@ -121,7 +117,6 @@ export function WelcomeScreen() {
     body = (
       <>
         <Text style={[styles.h1, { color: c.ink }]}>Как вас зовут?</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>Чтобы приложение обращалось к вам по имени. Можно пропустить.</Text>
         <TextInput
           value={name} onChangeText={setName} placeholder="Имя" placeholderTextColor={c.muted} autoFocus={Platform.OS !== 'web'}
           style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: c.line }]} accessibilityLabel="Имя"
@@ -133,31 +128,28 @@ export function WelcomeScreen() {
   } else if (step === 'level') {
     body = (
       <>
-        <Text style={[styles.h1, { color: c.ink }]}>{name.trim() ? `${name.trim()}, сколько` : 'Сколько'} французского вы уже знаете?</Text>
+        <Text style={[styles.h1, { color: c.ink }]}>Ваш уровень</Text>
         {choose(LEVELS, level, setLevel)}
       </>
     );
   } else if (step === 'reason') {
     body = (
       <>
-        <Text style={[styles.h1, { color: c.ink }]}>Зачем вам французский?</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>Слова на эти темы будут приходить первыми.</Text>
+        <Text style={[styles.h1, { color: c.ink }]}>Для чего?</Text>
         {choose(REASONS, reason, setReason)}
       </>
     );
   } else if (step === 'time') {
     body = (
       <>
-        <Text style={[styles.h1, { color: c.ink }]}>Сколько времени в день готовы уделять?</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>Лучше немного каждый день, чем много раз в неделю.</Text>
+        <Text style={[styles.h1, { color: c.ink }]}>Сколько в день?</Text>
         {choose(MINUTES, minutes, setMinutes)}
       </>
     );
   } else if (step === 'remind') {
     body = (
       <>
-        <Text style={[styles.h1, { color: c.ink }]}>Когда напоминать?</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>Напоминание скажет, сколько слов осталось до цели. Если цель выполнена, оно не придёт.</Text>
+        <Text style={[styles.h1, { color: c.ink }]}>Напоминания</Text>
         <View style={styles.options}>
           {TIMES.map((t) => {
             const on = times.includes(t.value);
@@ -177,40 +169,31 @@ export function WelcomeScreen() {
             );
           })}
         </View>
-        <Button title={times.length ? 'Дальше' : 'Без напоминаний'} onPress={finishRemind} />
+        <Button title={times.length ? 'Дальше' : 'Не нужно'} onPress={finishRemind} />
       </>
     );
   } else if (step === 'plan' && profile && plan) {
-    const focus = plan.focus.join(', ');
     const setsOn = sets.length - plan.disabled.length;
-    const remind = times.length && !notifyOff ? times.join(' и ') : null;
+    const remind = times.length && !notifyOff ? times.join(', ') : null;
     body = (
       <>
         <Text style={[styles.h1, { color: c.ink }]}>{profile.name ? `${profile.name}, ваш план` : 'Ваш план'}</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>{REASONS.find((r) => r.value === profile.reason)!.title} · {LEVELS.find((l) => l.value === profile.level)!.title}</Text>
-        <Card style={{ gap: 14 }}>
-          <PlanRow icon="flag-outline" title={`${plan.goal} новых слов в день`} sub={`Около ${profile.minutes} минут`} />
-          <PlanRow icon="star-outline" title="Сначала темы" sub={focus} />
-          <PlanRow icon="albums-outline" title={`${plural(setsOn, 'набор включён', 'набора включено', 'наборов включено')}`}
-            sub={profile.level === 'a2' ? 'Все уровни' : profile.level === 'a1' ? 'Уровень A1 и A2 по вашим темам' : 'Уровень A1, для начинающих'} />
-          <PlanRow icon="calendar-outline" title={`${plural(plan.words, 'слово', 'слова', 'слов')} примерно за ${plural(plan.days, 'день', 'дня', 'дней')}`}
-            sub="Плюс повторения: слово вернётся через 2, 6, 14 и 30 дней" />
-          {WEB ? null : (
-            <PlanRow icon="notifications-outline" title={remind ? `Напоминания в ${remind}` : 'Без напоминаний'}
-              sub={notifyOff ? 'Уведомления запрещены в настройках телефона' : 'Можно поменять в «Прогрессе»'} />
-          )}
+        <Card style={{ gap: 16 }}>
+          <PlanRow icon="flag-outline" title={`${plan.goal} слов в день`} />
+          <PlanRow icon="star-outline" title={plan.focus.join(', ')} />
+          <PlanRow icon="albums-outline" title={plural(setsOn, 'набор', 'набора', 'наборов')} />
+          <PlanRow icon="calendar-outline" title={`${plural(plan.words, 'слово', 'слова', 'слов')} за ${plural(plan.days, 'день', 'дня', 'дней')}`} />
+          {WEB ? null : <PlanRow icon="notifications-outline" title={remind ?? 'Без напоминаний'} />}
         </Card>
-        <Text style={{ color: c.muted, fontSize: 13 }}>Наборы, цель и напоминания можно поменять в любой момент.</Text>
-        <Button title="Отлично, дальше" onPress={acceptPlan} />
+        <Button title="Дальше" onPress={acceptPlan} />
       </>
     );
   } else if (step === 'account') {
     body = (
       <>
         <Text style={[styles.h1, { color: c.ink }]}>Сохраните прогресс</Text>
-        <Text style={[styles.lead, { color: c.muted }]}>С аккаунтом план и выученные слова сохраняются в облаке и появляются на всех ваших устройствах.</Text>
         <AccountForm onDone={afterAccount} />
-        <Button title="Продолжить без аккаунта" kind="ghost" onPress={afterAccount} />
+        <Button title="Позже" kind="ghost" onPress={afterAccount} />
       </>
     );
   }
@@ -241,15 +224,12 @@ export function WelcomeScreen() {
   );
 }
 
-function PlanRow({ icon, title, sub }: { icon: IconName; title: string; sub: string }) {
+function PlanRow({ icon, title }: { icon: IconName; title: string }) {
   const c = useColors();
   return (
     <View style={styles.planRow}>
       <IconTile icon={icon} size={38} />
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{title}</Text>
-        <Text style={{ color: c.muted, fontSize: 14 }}>{sub}</Text>
-      </View>
+      <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600', flex: 1 }}>{title}</Text>
     </View>
   );
 }
@@ -264,7 +244,6 @@ const styles = StyleSheet.create({
   hello: { alignItems: 'center', gap: 10 },
   logo: { width: 96, height: 96, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
   h1: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
-  lead: { fontSize: 16, lineHeight: 22 },
   options: { gap: 10 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1.5, borderRadius: 18, padding: 14 },
   optTitle: { fontSize: 17, fontWeight: '600' },

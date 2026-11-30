@@ -97,7 +97,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
     try {
       const r = await makeCards(files);
       const clean = cleanImported(r.cards);
-      if (!clean.length) { setError('Не нашёл французских слов. Попробуйте фото почётче или другой файл.'); return; }
+      if (!clean.length) { setError('Слов не найдено. Попробуйте фото почётче.'); return; }
       setTitle(r.title);
       setCards(clean);
     } catch (e) {
@@ -112,24 +112,20 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
     // Words that are also in other sets share their progress (same French + Russian).
     const known = cards.length - cleanImported(cards, allCards).length;
     addSet(title, cards);
-    tell('Набор сохранён', plural(cards.length, 'слово', 'слова', 'слов') + ' в наборе «' + (title.trim() || 'Мой набор') + '».' +
-      (known ? ' ' + plural(known, 'слово уже было', 'слова уже были', 'слов уже были') + ' в других наборах, прогресс по ним общий.' : ''));
+    tell('Сохранено', '«' + (title.trim() || 'Мой набор') + '» · ' + plural(cards.length, 'слово', 'слова', 'слов') + (known ? ', ' + known + ' уже знакомы' : ''));
     onSaved();
   };
 
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
       <BackLink label="Наборы" onPress={onBack} />
-      <Text style={[styles.h1, { color: c.ink }]} accessibilityRole="header">Слова из фото или документа</Text>
+      <Text style={[styles.h1, { color: c.ink }]} accessibilityRole="header">Из фото или файла</Text>
 
       {!cards ? (
         <>
-          <Text style={{ color: c.muted, fontSize: 15 }}>
-            Сфотографируйте страницу учебника, список слов или выберите PDF / текстовый файл. Я найду французские слова и сделаю карточки с переводом и произношением.
-          </Text>
           {!importConfigured ? (
             <Text style={[styles.err, { backgroundColor: c.dangerBg, color: c.danger }]}>
-              Сервис импорта ещё не подключён: в сборке не задан адрес EXPO_PUBLIC_IMPORT_URL.
+              Импорт пока недоступен.
             </Text>
           ) : null}
           <View style={styles.pickers}>
@@ -156,7 +152,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
               {busy ? (
                 <View style={styles.busy}>
                   <ActivityIndicator color={c.accent} />
-                  <Text style={{ color: c.muted }}>Обычно это 20–60 секунд. После долгого перерыва сервис просыпается ещё около минуты.</Text>
+                  <Text style={{ color: c.muted }}>До минуты</Text>
                 </View>
               ) : null}
             </>
@@ -165,17 +161,13 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
         </>
       ) : (
         <>
-          <Text style={{ color: c.muted, fontSize: 15 }}>
-            Нашёл {plural(cards.length, 'слово', 'слова', 'слов')}. Уберите лишнее и сохраните набор.
-          </Text>
-          <SectionTitle>Название набора</SectionTitle>
           <TextInput value={title} onChangeText={setTitle} placeholder="Мой набор" placeholderTextColor={c.muted}
             style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: c.line }]} />
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-            <Button title="Сохранить набор" onPress={save} disabled={!cards.length} style={{ flex: 1 }} />
+            <Button title="Сохранить" onPress={save} disabled={!cards.length} style={{ flex: 1 }} />
             <Button title="Заново" kind="ghost" onPress={() => { setCards(null); setFiles([]); }} />
           </View>
-          <SectionTitle>Слова</SectionTitle>
+          <SectionTitle>{plural(cards.length, 'слово', 'слова', 'слов')}</SectionTitle>
           <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }]}>
             {cards.map((x, i) => (
               <View key={i} style={[styles.file, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>

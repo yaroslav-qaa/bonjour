@@ -35,11 +35,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   const off = new Set(state.disabled);
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
 
-  let kn = 0, le = 0, nw = 0;
-  for (const x of allCards) {
-    const b = step(state.progress, x);
-    if (b >= LEARNED_AT) kn++; else if (b >= 0) le++; else nw++;
-  }
   const learnedCards: StudyCard[] = allCards.filter(learned);
 
   const custom = sets.filter((s) => s.custom);
@@ -61,7 +56,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         key={s.id}
         first={i === 0}
         title={s.title}
-        sub={[s.level, plural(s.cards.length, 'слово', 'слова', 'слов'), 'выучено ' + k].filter(Boolean).join(' · ') + '\n' + s.cards.slice(0, 3).map((x) => x.fr).join(', ')}
+        sub={[s.level, `${k} / ${s.cards.length}`].filter(Boolean).join(' · ')}
         right={
           <View style={styles.rowRight}>
             {s.custom ? (
@@ -71,7 +66,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
             ) : null}
             {k ? (
               <Pressable accessibilityLabel="Повторить выученные слова набора" hitSlop={8} style={styles.icon}
-                onPress={() => onReview({ cards: s.cards.filter(learned).map((x) => ({ ...x, set: s.id })), label: 'Повторение · ' + s.title })}>
+                onPress={() => onReview({ cards: s.cards.filter(learned).map((x) => ({ ...x, set: s.id })), label: s.title })}>
                 <Ionicons name="refresh" size={20} color={c.accent} />
               </Pressable>
             ) : null}
@@ -92,7 +87,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         <BackLink label="Наборы" onPress={() => setOpen(null)} />
         <Header
           title={group.topic}
-          subtitle={`Включено ${onCount} из ${group.sets.length}`}
+          subtitle={`${onCount} / ${group.sets.length}`}
           right={<Toggle value={allOn} onChange={(v) => setEnabled(group.sets.map((s) => s.id), v)} label={'Вся тема ' + group.topic} />}
         />
         <Card style={[styles.list, { marginTop: 10 }]}>{group.sets.map(row)}</Card>
@@ -102,7 +97,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
-      <Header title="Наборы" subtitle={`Выучено ${kn} · учу ${le} · новых ${nw}`} />
+      <Header title="Наборы" />
 
       <Pressable accessibilityRole="button" onPress={onImport}
         style={({ pressed }) => [styles.importTile, shadow, { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 }]}>
@@ -110,13 +105,11 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
           <Ionicons name="camera" size={26} color={c.onAccent} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>Слова из фото или документа</Text>
-          <Text style={{ color: c.onAccent, opacity: 0.85, fontSize: 14, marginTop: 2 }}>Страница учебника, список слов, PDF</Text>
+          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>Из фото или файла</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={c.onAccent} />
       </Pressable>
 
-      <SectionTitle>Темы</SectionTitle>
       <View style={styles.grid}>
         {groups.map((g) => {
           const onSets = g.sets.filter((s) => !off.has(s.id));
@@ -136,9 +129,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
                 </Text>
               </View>
               <Text style={[styles.tileTitle, { color: isOff ? c.muted : c.ink }]} numberOfLines={1}>{g.topic}</Text>
-              <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
-                {plural(g.sets.length, 'набор', 'набора', 'наборов')} · {plural(words, 'слово', 'слова', 'слов')}
-              </Text>
               <Bar value={words ? done / words : 0} height={4} />
             </Pressable>
           );
@@ -147,7 +137,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
 
       <View style={styles.bulk}>
         <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnabled(sets.map((s) => s.id), true)}>
-          <Text style={[styles.bulkText, { color: c.accent }]}>Включить все темы</Text>
+          <Text style={[styles.bulkText, { color: c.accent }]}>Включить все</Text>
         </Pressable>
         <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnabled(sets.map((s) => s.id), false)}>
           <Text style={[styles.bulkText, { color: c.muted }]}>Выключить все</Text>
@@ -157,11 +147,11 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
       <SectionTitle>Ещё</SectionTitle>
       <Card style={styles.list}>
         {learnedCards.length ? (
-          <Row first icon="refresh" title="Повторить все выученные" sub={plural(learnedCards.length, 'слово', 'слова', 'слов')}
-            onPress={() => onReview({ cards: learnedCards, label: 'Повторение · все выученные' })} chevron />
+          <Row first icon="refresh" title={`Повторить выученные · ${learnedCards.length}`}
+            onPress={() => onReview({ cards: learnedCards, label: 'Повторение' })} chevron />
         ) : null}
-        <Row first={!learnedCards.length} icon="bulb-outline" title="Показать подсказки заново" onPress={resetTips} chevron />
-        <Row icon="refresh-circle-outline" title="Сбросить прогресс" sub="История дней и серия сохранятся" onPress={confirmReset} danger />
+        <Row first={!learnedCards.length} icon="bulb-outline" title="Подсказки" onPress={resetTips} chevron />
+        <Row icon="refresh-circle-outline" title="Сбросить прогресс" onPress={confirmReset} danger />
       </Card>
     </ScrollView>
   );
@@ -171,7 +161,7 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 32 },
   importTile: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 16, marginTop: 10 },
   importIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   tile: { flexBasis: '46%', flexGrow: 1, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 6 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 },
   tileTitle: { fontSize: 16, fontWeight: '700' },

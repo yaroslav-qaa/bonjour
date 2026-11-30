@@ -11,59 +11,49 @@ type Tip = { title: string; intro?: string; points: { icon: Icon; text: string }
 // A short guide shown the first time each screen is opened.
 export const TIPS: Record<string, Tip> = {
   study: {
-    title: 'Как учить слова',
-    intro: 'Учите французские слова по 20 карточек за раз.',
+    title: 'Как учить',
     demo: 'swipe',
     points: [
-      { icon: 'arrow-forward-outline', text: 'Свайп вправо, если знаете слово. Свайп влево, если нет: оно вернётся через пару карточек.' },
-      { icon: 'sync-outline', text: 'Нажмите на карточку, чтобы увидеть перевод.' },
-      { icon: 'volume-high-outline', text: 'Кнопка с динамиком читает слово вслух.' },
-      { icon: 'checkmark-done-outline', text: 'Слово выучено после трёх «Знаю». Потом оно вернётся на повторение через 2, 6, 14 и 30 дней.' },
+      { icon: 'sync-outline', text: 'Нажмите, чтобы перевернуть' },
+      { icon: 'checkmark-done-outline', text: 'Три раза «знаю», и слово выучено' },
     ],
     button: 'Начать',
   },
   progress: {
     title: 'Прогресс',
     points: [
-      { icon: 'flag-outline', text: 'Цель на день: сколько новых слов выучить. Её можно поменять внизу.' },
-      { icon: 'flame-outline', text: 'Серия растёт каждый день, когда цель выполнена.' },
-      { icon: 'notifications-outline', text: 'Включите напоминания: они скажут, сколько слов осталось до цели.' },
+      { icon: 'flag-outline', text: 'Цель на день' },
+      { icon: 'flame-outline', text: 'Серия растёт, когда цель выполнена' },
     ],
     button: 'Понятно',
   },
   sets: {
     title: 'Наборы',
     points: [
-      { icon: 'toggle-outline', text: '47 наборов по темам. Выключите то, что не нужно: в карточках будут только включённые.' },
-      { icon: 'camera-outline', text: '«Слова из фото или документа» делает ваш собственный набор из страницы учебника или файла.' },
-      { icon: 'refresh-outline', text: 'Кнопка со стрелкой у набора повторяет его выученные слова.' },
+      { icon: 'toggle-outline', text: 'Выключите ненужные темы' },
+      { icon: 'camera-outline', text: 'Свои слова из фото или файла' },
     ],
     button: 'Понятно',
   },
   import: {
     title: 'Слова из фото',
     points: [
-      { icon: 'camera-outline', text: 'Сфотографируйте страницу ровно и при хорошем свете. Можно добавить до 10 фото или файлов.' },
-      { icon: 'document-text-outline', text: 'Подходят PDF и текстовые файлы.' },
-      { icon: 'create-outline', text: 'Перед сохранением вы увидите все слова и сможете убрать лишние.' },
+      { icon: 'camera-outline', text: 'До 10 фото, PDF или текст' },
+      { icon: 'create-outline', text: 'Лишние слова можно убрать' },
     ],
     button: 'Понятно',
   },
   write: {
     title: 'Письмо',
     points: [
-      { icon: 'create-outline', text: 'Напишите по-французски слово, которое показано по-русски.' },
-      { icon: 'text-outline', text: 'Кнопки с буквами é, è, ç и другими вставляют их в ответ.' },
-      { icon: 'alert-circle-outline', text: 'Ответ без акцентов засчитается, но я подскажу, где они нужны.' },
+      { icon: 'create-outline', text: 'Напишите слово по-французски' },
+      { icon: 'text-outline', text: 'Акценты на кнопках под полем' },
     ],
     button: 'Понятно',
   },
   dict: {
     title: 'Словарь',
-    points: [
-      { icon: 'search-outline', text: 'Ищите по-французски или по-русски по всем наборам.' },
-      { icon: 'volume-high-outline', text: 'Кнопка с динамиком рядом со словом читает его вслух.' },
-    ],
+    points: [{ icon: 'search-outline', text: 'Поиск на двух языках' }],
     button: 'Понятно',
   },
 };

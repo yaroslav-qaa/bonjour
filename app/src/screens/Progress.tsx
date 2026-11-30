@@ -45,13 +45,12 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
     if (times.length) setReminders({ ...reminders, times });
   };
 
-  const p = state.profile;
   const setsOn = sets.length - state.disabled.filter((id) => sets.some((x) => x.id === id)).length;
   const syncText =
     sync.kind === 'syncing' ? 'Синхронизация…'
-    : sync.kind === 'error' ? 'Не удалось синхронизировать: ' + sync.error
-    : sync.kind === 'ok' && sync.at ? 'Синхронизировано в ' + new Date(sync.at).toTimeString().slice(0, 5)
-    : 'Синхронизация включена';
+    : sync.kind === 'error' ? 'Ошибка: ' + sync.error
+    : sync.kind === 'ok' && sync.at ? 'Синхронизировано ' + new Date(sync.at).toTimeString().slice(0, 5)
+    : undefined;
   const confirmSignOut = () =>
     ask('Выйти из аккаунта?', 'Прогресс останется на этом телефоне, но перестанет синхронизироваться.', 'Выйти', () => { signOut(); });
   const confirmDelete = () =>
@@ -67,31 +66,28 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
-      <Header title="Прогресс" subtitle={p?.name ? `Привет, ${p.name}!` : 'Ваши результаты'} />
+      <Header title="Прогресс" />
 
       <Card style={styles.today}>
         <View style={styles.todayTop}>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>Цель на сегодня</Text>
+            <Text style={{ color: c.muted, fontSize: 14, fontWeight: '600' }}>Сегодня</Text>
             <Text style={[styles.big, { color: c.ink }]}>
-              {today}<Text style={[styles.of, { color: c.muted }]}> из {goal} слов</Text>
+              {today}<Text style={[styles.of, { color: c.muted }]}> / {goal}</Text>
             </Text>
           </View>
-          <IconTile icon={today >= goal ? 'checkmark' : 'flame'} size={52} tone={today >= goal ? 'solid' : 'accent'} />
+          <IconTile icon={today >= goal ? 'checkmark' : 'flag'} size={52} tone={today >= goal ? 'solid' : 'accent'} />
         </View>
         <Bar value={today / goal} height={8} />
-        <Text style={{ color: c.muted, fontSize: 14 }}>
-          {today >= goal ? 'Цель выполнена. Можно повторить выученные слова или выучить ещё.' : 'Осталось ' + plural(goal - today, 'слово', 'слова', 'слов') + '. Не прерывайте серию.'}
-        </Text>
       </Card>
 
       <View style={styles.stats}>
-        {stat('flame-outline', s, plural(s, 'день', 'дня', 'дней').replace(/^\d+ /, '') + ' подряд')}
-        {stat('trophy-outline', Math.max(bestStreak(days, goal), s), 'рекорд серии')}
-        {stat('checkmark-done-outline', total, 'выучено всего')}
+        {stat('flame-outline', s, 'серия')}
+        {stat('trophy-outline', Math.max(bestStreak(days, goal), s), 'рекорд')}
+        {stat('checkmark-done-outline', total, 'выучено')}
       </View>
 
-      <SectionTitle>Последние 14 дней</SectionTitle>
+      <SectionTitle>14 дней</SectionTitle>
       <Card>
         <View style={styles.chart} accessibilityLabel={'Выучено по дням: ' + chart.map((x) => x.k.slice(5) + ' — ' + x.l).join(', ')}>
           <View style={[styles.goalLine, { bottom: 20 + (goal / max) * 100, borderColor: c.accent }]} />
@@ -104,23 +100,16 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
             </View>
           ))}
         </View>
-        <View style={styles.legend}>
-          <View style={[styles.legendDot, { backgroundColor: c.accent }]} />
-          <Text style={[styles.note, { color: c.muted }]}>цель выполнена</Text>
-          <View style={[styles.legendDash, { borderColor: c.accent }]} />
-          <Text style={[styles.note, { color: c.muted }]}>цель</Text>
-        </View>
       </Card>
 
       <SectionTitle>Слов в день</SectionTitle>
       <Segmented options={GOALS.map((g) => ({ value: g, label: String(g) }))} value={GOALS.includes(goal) ? goal : 25} onChange={setGoal} />
-      <Text style={[styles.note, { color: c.muted, marginTop: 8, marginHorizontal: 2 }]}>Слово считается выученным после трёх «Знаю» и потом возвращается на повторение.</Text>
 
       {WEB ? null : (
         <>
       <SectionTitle>Напоминания</SectionTitle>
       <Card style={styles.list}>
-        <Row first icon="notifications-outline" title="Напоминать каждый день" sub="Скажет, сколько слов осталось. Если цель выполнена, не придёт."
+        <Row first icon="notifications-outline" title="Каждый день"
           right={<Toggle value={reminders.on} onChange={toggleReminders} label="Напоминать каждый день" />} />
         {reminders.on ? (
           <View style={[styles.chips, { borderTopColor: c.line }]}>
@@ -131,11 +120,11 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
         </>
       )}
 
-      <SectionTitle>Мой план</SectionTitle>
+      <SectionTitle>План</SectionTitle>
       <Card style={styles.list}>
-        <Row first icon="flag-outline" title={`${goal} слов в день · ${plural(setsOn, 'набор', 'набора', 'наборов')}`}
-          sub={state.focus.length ? 'Сначала темы: ' + state.focus.join(', ') : 'Все темы вперемешку'} />
-        <Row icon="refresh-outline" title="Составить план заново" sub="Ответить на вопросы ещё раз" onPress={() => setOnboarded(false)} chevron />
+        <Row first icon="flag-outline" title={`${goal} слов · ${plural(setsOn, 'набор', 'набора', 'наборов')}`}
+          sub={state.focus.length ? state.focus.join(', ') : undefined} />
+        <Row icon="refresh-outline" title="Новый план" onPress={() => setOnboarded(false)} chevron />
       </Card>
 
       {WEB ? null : (
@@ -148,13 +137,13 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
           sub={
             billing.access.premium
               ? billing.access.trial
-                ? `Бесплатно до ${formatDate(billing.access.until)}` + (billing.access.willRenew ? ', потом подписка продлится' : ', продления не будет')
+                ? `До ${formatDate(billing.access.until)}`
                 : billing.access.until ? (billing.access.willRenew ? 'Продлится ' : 'Действует до ') + formatDate(billing.access.until) : 'Активна'
-              : `${billing.plans[0]?.trialDays || 14} дней бесплатно, потом по подписке`
+              : undefined
           }
         />
-        {billing.demo ? null : <Row icon="settings-outline" title="Управлять подпиской" onPress={billing.manage} chevron />}
-        <Row icon="reload-outline" title="Восстановить покупки"
+        {billing.demo ? null : <Row icon="settings-outline" title="Управлять" onPress={billing.manage} chevron />}
+        <Row icon="reload-outline" title="Восстановить"
           onPress={async () => { const r = await billing.restore(); tell(r.ok ? 'Готово' : 'Не найдено', r.ok ? 'Подписка восстановлена.' : r.error || ''); }} chevron />
       </Card>
         </>
@@ -163,16 +152,16 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
       <SectionTitle>Аккаунт</SectionTitle>
       <Card style={styles.list}>
         {!accountsConfigured ? (
-          <Row first icon="cloud-offline-outline" title="Синхронизация не настроена" sub="Прогресс хранится на этом телефоне. Аккаунты заработают после настройки облака." />
+          <Row first icon="cloud-offline-outline" title="Только на этом устройстве" />
         ) : account ? (
           <>
             <Row first icon="person-outline" title={account.email} sub={syncText} />
-            <Row icon="sync-outline" title="Синхронизировать сейчас" onPress={syncNow} chevron />
+            <Row icon="sync-outline" title="Синхронизировать" onPress={syncNow} chevron />
             <Row icon="log-out-outline" title="Выйти" onPress={confirmSignOut} chevron />
             <Row icon="trash-outline" title="Удалить аккаунт" onPress={confirmDelete} danger />
           </>
         ) : (
-          <Row first icon="person-add-outline" title="Войти или создать аккаунт" sub="Прогресс будет в облаке и на всех ваших устройствах" onPress={onAccount} chevron />
+          <Row first icon="person-add-outline" title="Войти" onPress={onAccount} chevron />
         )}
       </Card>
     </ScrollView>
@@ -193,10 +182,6 @@ const styles = StyleSheet.create({
   col: { flex: 1, alignItems: 'stretch', gap: 6 },
   colLabel: { fontSize: 10, textAlign: 'center' },
   goalLine: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1.5, borderStyle: 'dashed', opacity: 0.6 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  legendDot: { width: 10, height: 10, borderRadius: 3 },
-  legendDash: { width: 16, borderTopWidth: 1.5, borderStyle: 'dashed', marginLeft: 10 },
-  note: { fontSize: 12 },
   list: { paddingVertical: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, paddingBottom: 12, borderTopWidth: StyleSheet.hairlineWidth },
 });
