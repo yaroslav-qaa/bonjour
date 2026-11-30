@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TOPICS } from '../data/presets';
 import { LEARNED_AT, plural, step, type CardSet, type StudyCard } from '../logic';
 import { useStore } from '../store';
-import { useColors } from '../theme';
-import { Button, Card, SectionTitle } from '../ui';
+import { shadow, useColors } from '../theme';
+import { Button, Card, Header, IconTile, Row, SectionTitle, Toggle } from '../ui';
 import type { Review } from './Study';
 
 export function SetsScreen({ onImport, onReview }: { onImport: () => void; onReview: (r: Review) => void }) {
@@ -34,57 +34,74 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
       { text: 'Сбросить', style: 'destructive', onPress: resetProgress },
     ]);
 
-  const row = (s: CardSet) => {
+  const row = (s: CardSet, i: number) => {
     const on = !off.has(s.id);
     const k = s.cards.filter(learned).length;
     return (
-      <View key={s.id} style={[styles.set, { backgroundColor: c.surface, borderColor: on ? c.accent : 'transparent' }]}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[styles.setTitle, { color: c.ink }]} numberOfLines={1}>{s.title}</Text>
-          <Text style={[styles.setSub, { color: c.muted }]} numberOfLines={1}>
-            {[s.level, plural(s.cards.length, 'слово', 'слова', 'слов'), 'выучено ' + k].filter(Boolean).join(' · ')}
-          </Text>
-          <Text style={[styles.setSub, { color: c.muted }]} numberOfLines={1}>{s.cards.slice(0, 3).map((x) => x.fr).join(', ')}</Text>
-        </View>
-        {s.custom ? (
-          <Pressable accessibilityLabel="Удалить набор" onPress={() => confirmDelete(s)} hitSlop={8} style={styles.icon}>
-            <Ionicons name="trash-outline" size={20} color={c.muted} />
-          </Pressable>
-        ) : null}
-        {k ? (
-          <Pressable accessibilityLabel="Повторить выученные слова набора" hitSlop={8} style={styles.icon}
-            onPress={() => onReview({ cards: s.cards.filter(learned).map((x) => ({ ...x, set: s.id })), label: 'Повторение · ' + s.title })}>
-            <Ionicons name="refresh-outline" size={20} color={c.muted} />
-          </Pressable>
-        ) : null}
-        <Switch value={on} onValueChange={(v) => setEnabled([s.id], v)} trackColor={{ true: c.accent }} thumbColor="#ffffff" accessibilityLabel={s.title} />
-      </View>
+      <Row
+        key={s.id}
+        first={i === 0}
+        title={s.title}
+        sub={[s.level, plural(s.cards.length, 'слово', 'слова', 'слов'), 'выучено ' + k].filter(Boolean).join(' · ') + '\n' + s.cards.slice(0, 3).map((x) => x.fr).join(', ')}
+        right={
+          <View style={styles.rowRight}>
+            {s.custom ? (
+              <Pressable accessibilityLabel="Удалить набор" onPress={() => confirmDelete(s)} hitSlop={8} style={styles.icon}>
+                <Ionicons name="trash-outline" size={20} color={c.muted} />
+              </Pressable>
+            ) : null}
+            {k ? (
+              <Pressable accessibilityLabel="Повторить выученные слова набора" hitSlop={8} style={styles.icon}
+                onPress={() => onReview({ cards: s.cards.filter(learned).map((x) => ({ ...x, set: s.id })), label: 'Повторение · ' + s.title })}>
+                <Ionicons name="refresh" size={20} color={c.accent} />
+              </Pressable>
+            ) : null}
+            <Toggle value={on} onChange={(v) => setEnabled([s.id], v)} label={s.title} />
+          </View>
+        }
+      />
     );
   };
 
+  const onCount = sets.filter((s) => !off.has(s.id)).length;
+
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <Header title="Наборы" subtitle={`Включено ${onCount} из ${sets.length}`} />
+
       <View style={styles.stats}>
-        <Card style={styles.stat}><Text style={[styles.statNum, { color: c.ink }]}>{kn}</Text><Text style={[styles.statLabel, { color: c.muted }]}>выучено</Text></Card>
-        <Card style={styles.stat}><Text style={[styles.statNum, { color: c.ink }]}>{le}</Text><Text style={[styles.statLabel, { color: c.muted }]}>в процессе</Text></Card>
-        <Card style={styles.stat}><Text style={[styles.statNum, { color: c.ink }]}>{nw}</Text><Text style={[styles.statLabel, { color: c.muted }]}>новых</Text></Card>
+        {([[kn, 'выучено'], [le, 'в процессе'], [nw, 'новых']] as const).map(([n, l], i) => (
+          <Card key={l} style={styles.stat}>
+            <Text style={[styles.statNum, { color: i === 0 ? c.accent : c.ink }]}>{n}</Text>
+            <Text style={[styles.statLabel, { color: c.muted }]}>{l}</Text>
+          </Card>
+        ))}
       </View>
 
-      <Button title="＋ Слова из фото или документа" onPress={onImport} style={{ marginTop: 14 }} />
+      <Pressable accessibilityRole="button" onPress={onImport}
+        style={({ pressed }) => [styles.importTile, shadow, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.75 : 1 }]}>
+        <IconTile icon="camera" size={52} tone="solid" />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>Слова из фото или документа</Text>
+          <Text style={{ color: c.muted, fontSize: 14, marginTop: 2 }}>Страница учебника, список слов, PDF</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={c.muted} />
+      </Pressable>
+
       {learnedCards.length ? (
-        <Button title={`Повторить все выученные (${learnedCards.length})`} kind="ghost" style={{ marginTop: 8 }}
+        <Button title={`Повторить все выученные (${learnedCards.length})`} kind="ghost" icon="refresh" style={{ marginTop: 10 }}
           onPress={() => onReview({ cards: learnedCards, label: 'Повторение · все выученные' })} />
       ) : null}
 
       <View style={styles.actions}>
-        <Button title="Включить все" kind="ghost" onPress={() => setEnabled(sets.map((s) => s.id), true)} style={styles.flex} />
-        <Button title="Выключить все" kind="ghost" onPress={() => setEnabled(sets.map((s) => s.id), false)} style={styles.flex} />
+        <Button title="Включить все" kind="text" onPress={() => setEnabled(sets.map((s) => s.id), true)} />
+        <Button title="Выключить все" kind="text" onPress={() => setEnabled(sets.map((s) => s.id), false)} />
       </View>
 
       {custom.length ? (
         <>
           <SectionTitle>Мои наборы</SectionTitle>
-          <View style={styles.list}>{custom.map(row)}</View>
+          <Card style={styles.list}>{custom.map(row)}</Card>
         </>
       ) : null}
 
@@ -92,35 +109,32 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         const allOn = g.sets.every((s) => !off.has(s.id));
         return (
           <View key={g.topic}>
-            <View style={styles.groupHead}>
-              <SectionTitle>{g.topic}</SectionTitle>
-              <Pressable accessibilityRole="button" onPress={() => setEnabled(g.sets.map((s) => s.id), !allOn)} hitSlop={8}>
-                <Text style={{ color: c.accent, fontWeight: '600', fontSize: 13, marginTop: 10 }}>{allOn ? 'Выключить тему' : 'Включить тему'}</Text>
-              </Pressable>
-            </View>
-            <View style={styles.list}>{g.sets.map(row)}</View>
+            <SectionTitle action={{ label: allOn ? 'Выключить тему' : 'Включить тему', onPress: () => setEnabled(g.sets.map((s) => s.id), !allOn) }}>
+              {g.topic}
+            </SectionTitle>
+            <Card style={styles.list}>{g.sets.map(row)}</Card>
           </View>
         );
       })}
 
-      <Button title="Сбросить прогресс" kind="ghost" onPress={confirmReset} style={{ marginTop: 24 }} />
-      <Button title="Показать подсказки заново" kind="ghost" onPress={resetTips} style={{ marginTop: 8 }} />
+      <SectionTitle>Настройки</SectionTitle>
+      <Card style={styles.list}>
+        <Row first icon="bulb-outline" title="Показать подсказки заново" onPress={resetTips} chevron />
+        <Row icon="refresh-circle-outline" title="Сбросить прогресс" sub="История дней и серия сохранятся" onPress={confirmReset} danger />
+      </Card>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 16, paddingBottom: 32 },
-  stats: { flexDirection: 'row', gap: 8 },
+  wrap: { padding: 16, paddingBottom: 40 },
+  stats: { flexDirection: 'row', gap: 10, marginTop: 8 },
   stat: { flex: 1, padding: 12 },
-  statNum: { fontSize: 22, fontWeight: '700' },
+  statNum: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
   statLabel: { fontSize: 12 },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  flex: { flex: 1 },
-  groupHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  list: { gap: 8 },
-  set: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 14 },
-  setTitle: { fontSize: 16, fontWeight: '600' },
-  setSub: { fontSize: 12 },
+  importTile: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 16, marginTop: 12 },
+  actions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  list: { paddingVertical: 2 },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { padding: 4 },
 });

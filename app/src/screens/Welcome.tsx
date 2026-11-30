@@ -7,34 +7,34 @@ import { askPermission } from '../notify';
 import { useStore } from '../store';
 import { accountsConfigured } from '../supabase';
 import { useColors } from '../theme';
-import { Button, Card } from '../ui';
+import { Button, Card, IconTile, type IconName } from '../ui';
 import { AccountForm } from './Account';
 
 type Step = 'hello' | 'name' | 'level' | 'reason' | 'time' | 'remind' | 'plan' | 'account' | 'signin';
-type Option<T> = { value: T; emoji: string; title: string; sub?: string };
+type Option<T> = { value: T; icon: IconName; title: string; sub?: string };
 
 const LEVELS: Option<Level>[] = [
-  { value: 'zero', emoji: '🌱', title: 'С нуля', sub: 'Знаю пару слов вроде bonjour и merci' },
-  { value: 'a1', emoji: '🌿', title: 'Немного знаю', sub: 'Могу представиться и заказать кофе (A1)' },
-  { value: 'a2', emoji: '🌳', title: 'Могу объясниться', sub: 'Понимаю простые разговоры и тексты (A2)' },
+  { value: 'zero', icon: 'leaf-outline', title: 'С нуля', sub: 'Знаю пару слов вроде bonjour и merci' },
+  { value: 'a1', icon: 'chatbubble-outline', title: 'Немного знаю', sub: 'Могу представиться и заказать кофе (A1)' },
+  { value: 'a2', icon: 'chatbubbles-outline', title: 'Могу объясниться', sub: 'Понимаю простые разговоры и тексты (A2)' },
 ];
 const REASONS: Option<Reason>[] = [
-  { value: 'travel', emoji: '✈️', title: 'Путешествия', sub: 'Кафе, город, покупки, дорога' },
-  { value: 'move', emoji: '🏡', title: 'Переезд', sub: 'Дом, врач, магазины, соседи' },
-  { value: 'work', emoji: '💼', title: 'Работа', sub: 'Коллеги, встречи, время' },
-  { value: 'study', emoji: '🎓', title: 'Учёба или экзамен', sub: 'Грамматика и глаголы' },
-  { value: 'fun', emoji: '🎨', title: 'Для себя', sub: 'Фильмы, книги, хобби' },
+  { value: 'travel', icon: 'airplane-outline', title: 'Путешествия', sub: 'Кафе, город, покупки, дорога' },
+  { value: 'move', icon: 'home-outline', title: 'Переезд', sub: 'Дом, врач, магазины, соседи' },
+  { value: 'work', icon: 'briefcase-outline', title: 'Работа', sub: 'Коллеги, встречи, время' },
+  { value: 'study', icon: 'school-outline', title: 'Учёба или экзамен', sub: 'Грамматика и глаголы' },
+  { value: 'fun', icon: 'color-palette-outline', title: 'Для себя', sub: 'Фильмы, книги, хобби' },
 ];
 const MINUTES: Option<number>[] = [
-  { value: 5, emoji: '☕️', title: '5 минут', sub: '10 новых слов в день' },
-  { value: 10, emoji: '🚶', title: '10 минут', sub: '15 новых слов в день' },
-  { value: 20, emoji: '🏃', title: '20 минут', sub: '25 новых слов в день' },
-  { value: 30, emoji: '🚀', title: '30 минут', sub: '40 новых слов в день' },
+  { value: 5, icon: 'cafe-outline', title: '5 минут', sub: '10 новых слов в день' },
+  { value: 10, icon: 'walk-outline', title: '10 минут', sub: '15 новых слов в день' },
+  { value: 20, icon: 'bicycle-outline', title: '20 минут', sub: '25 новых слов в день' },
+  { value: 30, icon: 'rocket-outline', title: '30 минут', sub: '40 новых слов в день' },
 ];
-const TIMES = [
-  { value: '08:00', emoji: '🌅', title: 'Утром', sub: '08:00' },
-  { value: '13:00', emoji: '☀️', title: 'Днём', sub: '13:00' },
-  { value: '19:00', emoji: '🌙', title: 'Вечером', sub: '19:00' },
+const TIMES: Option<string>[] = [
+  { value: '08:00', icon: 'partly-sunny-outline', title: 'Утром', sub: '08:00' },
+  { value: '13:00', icon: 'sunny-outline', title: 'Днём', sub: '13:00' },
+  { value: '19:00', icon: 'moon-outline', title: 'Вечером', sub: '19:00' },
 ];
 
 /** First launch: a few questions, a personal plan built from the answers, then an account. */
@@ -80,9 +80,9 @@ export function WelcomeScreen() {
           <Pressable
             key={String(o.value)} accessibilityRole="radio" accessibilityState={{ selected: on }}
             onPress={() => { set(o.value); setTimeout(next, 180); }}
-            style={[styles.option, { backgroundColor: c.surface, borderColor: on ? c.accent : c.line }]}
+            style={[styles.option, { backgroundColor: on ? c.soft : c.surface, borderColor: on ? c.accent : c.line }]}
           >
-            <Text style={styles.emoji}>{o.emoji}</Text>
+            <IconTile icon={o.icon} size={44} tone={on ? 'solid' : 'accent'} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.optTitle, { color: c.ink }]}>{o.title}</Text>
               {o.sub ? <Text style={{ color: c.muted, fontSize: 14 }}>{o.sub}</Text> : null}
@@ -98,7 +98,9 @@ export function WelcomeScreen() {
   if (step === 'hello') {
     body = (
       <View style={styles.hello}>
-        <Text style={styles.flag}>🇫🇷</Text>
+        <View style={[styles.logo, { backgroundColor: c.accent }]}>
+          <Ionicons name="chatbubble-ellipses" size={48} color={c.onAccent} />
+        </View>
         <Text style={[styles.h1, { color: c.ink, textAlign: 'center' }]}>Bonjour!</Text>
         <Text style={[styles.lead, { color: c.muted, textAlign: 'center' }]}>
           Ответьте на несколько вопросов, и я составлю план: какие темы учить и сколько слов в день.
@@ -163,9 +165,9 @@ export function WelcomeScreen() {
               <Pressable
                 key={t.value} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                 onPress={() => setTimes(on ? times.filter((x) => x !== t.value) : [...times, t.value].sort())}
-                style={[styles.option, { backgroundColor: c.surface, borderColor: on ? c.accent : c.line }]}
+                style={[styles.option, { backgroundColor: on ? c.soft : c.surface, borderColor: on ? c.accent : c.line }]}
               >
-                <Text style={styles.emoji}>{t.emoji}</Text>
+                <IconTile icon={t.icon} size={44} tone={on ? 'solid' : 'accent'} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.optTitle, { color: c.ink }]}>{t.title}</Text>
                   <Text style={{ color: c.muted, fontSize: 14 }}>{t.sub}</Text>
@@ -235,11 +237,11 @@ export function WelcomeScreen() {
   );
 }
 
-function PlanRow({ icon, title, sub }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }) {
+function PlanRow({ icon, title, sub }: { icon: IconName; title: string; sub: string }) {
   const c = useColors();
   return (
     <View style={styles.planRow}>
-      <View style={[styles.planIcon, { backgroundColor: c.chip }]}><Ionicons name={icon} size={20} color={c.accent} /></View>
+      <IconTile icon={icon} size={38} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{title}</Text>
         <Text style={{ color: c.muted, fontSize: 14 }}>{sub}</Text>
@@ -256,14 +258,12 @@ const styles = StyleSheet.create({
   wrap: { padding: 20, gap: 14, flexGrow: 1 },
   center: { justifyContent: 'center' },
   hello: { alignItems: 'center', gap: 10 },
-  flag: { fontSize: 64 },
-  h1: { fontSize: 28, fontWeight: '700' },
+  logo: { width: 96, height: 96, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  h1: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6 },
   lead: { fontSize: 16, lineHeight: 22 },
   options: { gap: 10 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderRadius: 16, padding: 14 },
-  emoji: { fontSize: 28 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1.5, borderRadius: 18, padding: 14 },
   optTitle: { fontSize: 17, fontWeight: '600' },
-  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 17 },
+  input: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   planRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  planIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

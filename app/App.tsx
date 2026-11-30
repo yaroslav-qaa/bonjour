@@ -19,12 +19,12 @@ import { useColors } from './src/theme';
 type Tab = 'study' | 'progress' | 'sets' | 'write' | 'dict';
 type Screen = Tab | 'import' | 'account';
 
-const TABS: { id: Tab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
-  { id: 'study', label: 'Учить', icon: 'school-outline' },
-  { id: 'progress', label: 'Прогресс', icon: 'flame-outline' },
-  { id: 'sets', label: 'Наборы', icon: 'albums-outline' },
-  { id: 'write', label: 'Письмо', icon: 'create-outline' },
-  { id: 'dict', label: 'Словарь', icon: 'search-outline' },
+const TABS: { id: Tab; label: string; icon: 'layers' | 'stats-chart' | 'albums' | 'create' | 'book' }[] = [
+  { id: 'study', label: 'Учить', icon: 'layers' },
+  { id: 'progress', label: 'Прогресс', icon: 'stats-chart' },
+  { id: 'sets', label: 'Наборы', icon: 'albums' },
+  { id: 'write', label: 'Письмо', icon: 'create' },
+  { id: 'dict', label: 'Словарь', icon: 'book' },
 ];
 
 export default function App() {
@@ -94,8 +94,8 @@ function Main() {
           const on = tab === t.id;
           return (
             <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setScreen(t.id)} style={styles.navBtn}>
-              <Ionicons name={t.icon} size={22} color={on ? c.ink : c.muted} />
-              <Text style={{ fontSize: 11, fontWeight: '600', color: on ? c.ink : c.muted }}>{t.label}</Text>
+              <Ionicons name={on ? t.icon : `${t.icon}-outline`} size={23} color={on ? c.accent : c.muted} />
+              <Text style={{ fontSize: 11, fontWeight: on ? '700' : '500', color: on ? c.accent : c.muted }}>{t.label}</Text>
             </Pressable>
           );
         })}
@@ -109,6 +109,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, overflow: 'hidden' },
   main: { flex: 1 },
   hidden: { display: 'none' },
-  nav: { flexDirection: 'row', borderTopWidth: 1, paddingTop: 6 },
-  navBtn: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4 },
+  nav: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
+  navBtn: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2 },
 });

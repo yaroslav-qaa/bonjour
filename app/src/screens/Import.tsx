@@ -8,8 +8,8 @@ import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, Style
 import { importConfigured, makeCards, wakeUp, type UploadFile } from '../importApi';
 import { cleanImported, plural, type Card } from '../logic';
 import { useStore } from '../store';
-import { useColors } from '../theme';
-import { Button, SectionTitle } from '../ui';
+import { shadow, useColors } from '../theme';
+import { BackLink, Button, IconTile, SectionTitle } from '../ui';
 
 const MAX_FILES = 10;
 const MAX_SIDE = 1600; // Claude reads images at about this size anyway; smaller uploads are faster and always fit the limits.
@@ -118,11 +118,8 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
 
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-      <Pressable onPress={onBack} accessibilityRole="button" style={styles.back} hitSlop={8}>
-        <Ionicons name="chevron-back" size={20} color={c.accent} />
-        <Text style={{ color: c.accent, fontWeight: '600', fontSize: 16 }}>Наборы</Text>
-      </Pressable>
-      <Text style={[styles.h1, { color: c.ink }]}>Слова из фото или документа</Text>
+      <BackLink label="Наборы" onPress={onBack} />
+      <Text style={[styles.h1, { color: c.ink }]} accessibilityRole="header">Слова из фото или документа</Text>
 
       {!cards ? (
         <>
@@ -130,7 +127,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
             Сфотографируйте страницу учебника, список слов или выберите PDF / текстовый файл. Я найду французские слова и сделаю карточки с переводом и произношением.
           </Text>
           {!importConfigured ? (
-            <Text style={[styles.err, { backgroundColor: c.noBg, color: c.noFg }]}>
+            <Text style={[styles.err, { backgroundColor: c.dangerBg, color: c.danger }]}>
               Сервис импорта ещё не подключён: в сборке не задан адрес EXPO_PUBLIC_IMPORT_URL.
             </Text>
           ) : null}
@@ -143,13 +140,13 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
           {files.length ? (
             <>
               <SectionTitle>Выбрано: {files.length}</SectionTitle>
-              <View style={{ gap: 8 }}>
+              <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }]}>
                 {files.map((f, i) => (
-                  <View key={i} style={[styles.file, { backgroundColor: c.surface }]}>
+                  <View key={i} style={[styles.file, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
                     {f.preview ? <Image source={{ uri: f.preview }} style={styles.thumb} /> : <Ionicons name="document-text-outline" size={28} color={c.muted} />}
                     <Text style={{ color: c.ink, flex: 1 }} numberOfLines={1}>{f.name}</Text>
                     <Pressable onPress={() => setFiles(files.filter((_, j) => j !== i))} accessibilityLabel={'Убрать ' + f.name} hitSlop={8}>
-                      <Ionicons name="close" size={22} color={c.muted} />
+                      <Ionicons name="close-circle" size={22} color={c.muted} />
                     </Pressable>
                   </View>
                 ))}
@@ -163,7 +160,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
               ) : null}
             </>
           ) : null}
-          {error ? <Text style={[styles.err, { backgroundColor: c.noBg, color: c.noFg }]}>{error}</Text> : null}
+          {error ? <Text style={[styles.err, { backgroundColor: c.dangerBg, color: c.danger }]}>{error}</Text> : null}
         </>
       ) : (
         <>
@@ -178,16 +175,16 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
             <Button title="Заново" kind="ghost" onPress={() => { setCards(null); setFiles([]); }} />
           </View>
           <SectionTitle>Слова</SectionTitle>
-          <View style={{ gap: 6 }}>
+          <View style={[styles.group, { backgroundColor: c.surface, borderColor: c.line }]}>
             {cards.map((x, i) => (
-              <View key={i} style={[styles.file, { backgroundColor: c.surface }]}>
+              <View key={i} style={[styles.file, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: c.ink, fontWeight: '700', fontSize: 16 }}>{x.fr}</Text>
                   <Text style={{ color: c.ink }}>{x.ru}</Text>
                   {x.say || x.note ? <Text style={{ color: c.muted, fontSize: 13 }}>{[x.say, x.note].filter(Boolean).join(' ')}</Text> : null}
                 </View>
                 <Pressable onPress={() => setCards(cards.filter((_, j) => j !== i))} accessibilityLabel={'Убрать ' + x.fr} hitSlop={8}>
-                  <Ionicons name="close" size={22} color={c.muted} />
+                  <Ionicons name="close-circle" size={22} color={c.muted} />
                 </Pressable>
               </View>
             ))}
@@ -201,22 +198,22 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
 function Picker({ icon, label, onPress }: { icon: 'camera-outline' | 'image-outline' | 'document-text-outline'; label: string; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.picker, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
-      <Ionicons name={icon} size={28} color={c.accent} />
-      <Text style={{ color: c.ink, fontWeight: '600' }}>{label}</Text>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.picker, shadow, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.7 : 1 }]}>
+      <IconTile icon={icon} size={48} />
+      <Text style={{ color: c.ink, fontWeight: '700', fontSize: 15 }}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 16, paddingBottom: 40, gap: 6 },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, marginBottom: 6 },
-  h1: { fontSize: 24, fontWeight: '700', marginBottom: 4 },
+  wrap: { padding: 16, paddingBottom: 40, gap: 8 },
+  h1: { fontSize: 30, fontWeight: '800', letterSpacing: -0.6, marginBottom: 2 },
   pickers: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  picker: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 18, borderRadius: 16, borderWidth: 1 },
-  file: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 12, padding: 10 },
-  thumb: { width: 44, height: 44, borderRadius: 8 },
+  picker: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 18, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth },
+  group: { borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14 },
+  file: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  thumb: { width: 44, height: 44, borderRadius: 10 },
   busy: { flexDirection: 'row', gap: 10, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
-  err: { borderRadius: 12, padding: 12, marginTop: 12, fontSize: 14 },
-  input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  err: { borderRadius: 14, padding: 14, marginTop: 12, fontSize: 14, overflow: 'hidden' },
+  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 16 },
 });

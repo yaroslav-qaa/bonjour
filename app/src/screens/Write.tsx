@@ -5,7 +5,7 @@ import { checkWriting, shuffle, writeItems, type StudyCard, type WriteResult } f
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
-import { Button } from '../ui';
+import { Button, Header } from '../ui';
 
 type Item = { fr: string; ru: string; card: StudyCard };
 const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'ç', 'ù', 'û', 'î', 'ï', 'ô', 'ë', 'œ', "'"];
@@ -57,12 +57,10 @@ export function WriteScreen() {
   const ok = result === 'exact' || result === 'accents';
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-      <View style={styles.meta}>
-        <Text style={{ color: c.muted, fontSize: 13 }}>Верно {score.right} из {score.total}</Text>
-        <Button title="Пропустить" kind="ghost" onPress={next} style={styles.skip} />
-      </View>
-      <View style={[styles.card, shadow, { backgroundColor: c.surface }]}>
-        <Text style={[styles.tag, { color: c.muted }]}>НАПИШИТЕ ПО-ФРАНЦУЗСКИ</Text>
+      <Header title="Письмо" subtitle={`Верно ${score.right} из ${score.total}`}
+        right={<Button title="Пропустить" kind="text" icon="play-skip-forward-outline" onPress={next} />} />
+      <View style={[styles.card, shadow, { backgroundColor: c.surface, borderColor: c.line }]}>
+        <Text style={[styles.tag, { color: c.accent, backgroundColor: c.soft }]}>НАПИШИТЕ ПО-ФРАНЦУЗСКИ</Text>
         <Text style={[styles.word, { color: c.ink }]}>{item ? item.ru : 'Включите наборы во вкладке «Наборы»'}</Text>
       </View>
       <View style={styles.form}>
@@ -82,30 +80,33 @@ export function WriteScreen() {
           onSubmitEditing={check}
           submitBehavior="submit"
           accessibilityLabel="Ответ по-французски"
-          style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: result ? (ok ? c.accent : c.noFg) : c.line }]}
+          style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: result ? (ok ? c.accent : c.danger) : c.line }]}
         />
-        <Button title={result ? 'Дальше' : 'Проверить'} onPress={check} disabled={!item} />
+        <Button title={result ? 'Дальше' : 'Проверить'} onPress={check} disabled={!item} style={{ paddingHorizontal: 18 }} />
       </View>
       <View style={styles.accents}>
         {ACCENTS.map((ch) => (
-          <Pressable key={ch} onPress={() => insert(ch)} style={[styles.acc, { borderColor: c.line, backgroundColor: c.surface }]} accessibilityLabel={'Вставить ' + ch}>
+          <Pressable key={ch} onPress={() => insert(ch)} style={({ pressed }) => [styles.acc, { backgroundColor: pressed ? c.soft : c.surface, borderColor: c.line }]} accessibilityLabel={'Вставить ' + ch}>
             <Text style={{ color: c.ink, fontSize: 18 }}>{ch}</Text>
           </Pressable>
         ))}
       </View>
       {result && item ? (
-        <View style={[styles.res, { backgroundColor: ok ? c.chip : c.noBg }]}>
-          <Text style={{ color: ok ? c.ink : c.noFg, fontSize: 17, fontWeight: '700' }}>
-            {result === 'exact' ? 'Верно!' : result === 'accents' ? 'Верно, но проверьте акценты' : 'Неправильно'}
-          </Text>
+        <View style={[styles.res, { backgroundColor: ok ? c.soft : c.dangerBg }]}>
           <View style={styles.resRow}>
-            <Text style={{ color: ok ? c.ink : c.noFg, fontSize: 21, fontWeight: '700', flex: 1 }}>{item.fr}</Text>
-            <Pressable onPress={() => sayFrench(item.fr)} accessibilityLabel="Произнести" hitSlop={8}>
-              <Ionicons name="volume-high-outline" size={22} color={ok ? c.ink : c.noFg} />
+            <Ionicons name={ok ? 'checkmark-circle' : 'close-circle'} size={22} color={ok ? c.accent : c.danger} />
+            <Text style={{ color: ok ? c.accent : c.danger, fontSize: 16, fontWeight: '700', flex: 1 }}>
+              {result === 'exact' ? 'Верно' : result === 'accents' ? 'Верно, но проверьте акценты' : 'Неправильно'}
+            </Text>
+          </View>
+          <View style={styles.resRow}>
+            <Text style={{ color: c.ink, fontSize: 22, fontWeight: '800', flex: 1 }}>{item.fr}</Text>
+            <Pressable onPress={() => sayFrench(item.fr)} accessibilityLabel="Произнести" hitSlop={8} style={[styles.speak, { backgroundColor: c.surface }]}>
+              <Ionicons name="volume-high" size={20} color={c.accent} />
             </Pressable>
           </View>
-          {item.card.say ? <Text style={{ color: ok ? c.ink : c.noFg, opacity: 0.85 }}>{item.card.say}{item.card.note ? ' ' + item.card.note : ''}</Text> : null}
-          {!ok ? <Text style={{ color: c.noFg, opacity: 0.85 }}>Вы написали: {text}</Text> : null}
+          {item.card.say ? <Text style={{ color: c.ink }}>{item.card.say}{item.card.note ? ' ' + item.card.note : ''}</Text> : null}
+          {!ok ? <Text style={{ color: c.muted }}>Вы написали: {text}</Text> : null}
         </View>
       ) : null}
     </ScrollView>
@@ -113,16 +114,15 @@ export function WriteScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: 16, gap: 12, paddingBottom: 32 },
-  meta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  skip: { paddingVertical: 6, paddingHorizontal: 12 },
-  card: { borderRadius: 22, paddingTop: 44, paddingBottom: 28, paddingHorizontal: 20, alignItems: 'center' },
-  tag: { position: 'absolute', top: 16, left: 18, fontSize: 11, fontWeight: '600', letterSpacing: 1 },
-  word: { fontSize: 30, fontWeight: '700', textAlign: 'center' },
+  wrap: { paddingHorizontal: 16, gap: 14, paddingBottom: 32 },
+  card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, paddingTop: 56, paddingBottom: 32, paddingHorizontal: 20, alignItems: 'center' },
+  tag: { position: 'absolute', top: 18, left: 18, fontSize: 11, fontWeight: '700', letterSpacing: 1, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, overflow: 'hidden' },
+  word: { fontSize: 32, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   form: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 18 },
-  accents: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  acc: { minWidth: 42, height: 42, borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  res: { borderRadius: 16, padding: 14, gap: 4 },
+  input: { flex: 1, minWidth: 0, borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 13, fontSize: 18 },
+  accents: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  acc: { minWidth: 44, height: 44, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  res: { borderRadius: 18, padding: 16, gap: 6 },
   resRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  speak: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 });

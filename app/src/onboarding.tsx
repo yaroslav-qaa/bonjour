@@ -11,13 +11,13 @@ type Tip = { title: string; intro?: string; points: { icon: Icon; text: string }
 // A short guide shown the first time each screen is opened.
 export const TIPS: Record<string, Tip> = {
   study: {
-    title: 'Bonjour! 👋',
+    title: 'Как учить слова',
     intro: 'Учите французские слова по 20 карточек за раз.',
     demo: 'swipe',
     points: [
       { icon: 'arrow-forward-outline', text: 'Свайп вправо, если знаете слово. Свайп влево, если нет: оно вернётся через пару карточек.' },
       { icon: 'sync-outline', text: 'Нажмите на карточку, чтобы увидеть перевод.' },
-      { icon: 'volume-high-outline', text: '🔊 читает слово вслух.' },
+      { icon: 'volume-high-outline', text: 'Кнопка с динамиком читает слово вслух.' },
       { icon: 'checkmark-done-outline', text: 'Слово выучено после трёх «Знаю». Потом оно вернётся на повторение через 2, 6, 14 и 30 дней.' },
     ],
     button: 'Начать',
@@ -36,7 +36,7 @@ export const TIPS: Record<string, Tip> = {
     points: [
       { icon: 'toggle-outline', text: '47 наборов по темам. Выключите то, что не нужно: в карточках будут только включённые.' },
       { icon: 'camera-outline', text: '«Слова из фото или документа» делает ваш собственный набор из страницы учебника или файла.' },
-      { icon: 'refresh-outline', text: 'Кнопка ↻ у набора повторяет его выученные слова.' },
+      { icon: 'refresh-outline', text: 'Кнопка со стрелкой у набора повторяет его выученные слова.' },
     ],
     button: 'Понятно',
   },
@@ -62,7 +62,7 @@ export const TIPS: Record<string, Tip> = {
     title: 'Словарь',
     points: [
       { icon: 'search-outline', text: 'Ищите по-французски или по-русски по всем наборам.' },
-      { icon: 'volume-high-outline', text: '🔊 рядом со словом читает его вслух.' },
+      { icon: 'volume-high-outline', text: 'Кнопка с динамиком рядом со словом читает его вслух.' },
     ],
     button: 'Понятно',
   },
@@ -88,7 +88,7 @@ export function TipOverlay({ id, onDone }: { id: string; onDone: () => void }) {
           {tip.demo === 'swipe' ? <SwipeDemo /> : null}
           {tip.points.map((p, i) => (
             <View key={i} style={styles.point}>
-              <View style={[styles.icon, { backgroundColor: c.chip }]}>
+              <View style={[styles.icon, { backgroundColor: c.soft }]}>
                 <Ionicons name={p.icon} size={20} color={c.accent} />
               </View>
               <Text style={{ color: c.ink, fontSize: 15, flex: 1 }}>{p.text}</Text>
@@ -119,26 +119,33 @@ function SwipeDemo() {
   const no = x.interpolate({ inputRange: [-60, 0], outputRange: [1, 0], extrapolate: 'clamp' });
   return (
     <View style={[styles.demo, { backgroundColor: c.bg }]} accessible={false} importantForAccessibility="no-hide-descendants">
-      <Text style={[styles.demoSide, { color: c.noFg }]}>←{'\n'}Не знаю</Text>
-      <Animated.View style={[styles.demoCard, shadow, { backgroundColor: c.surface, transform: [{ translateX: x }, { rotate }] }]}>
+      <View style={styles.demoSideWrap}>
+        <Ionicons name="arrow-back" size={18} color={c.noFg} />
+        <Text style={[styles.demoSide, { color: c.noFg }]}>Не знаю</Text>
+      </View>
+      <Animated.View style={[styles.demoCard, shadow, { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth, transform: [{ translateX: x }, { rotate }] }]}>
         <Text style={{ color: c.ink, fontSize: 20, fontWeight: '700' }}>Merci</Text>
         <Text style={{ color: c.muted, fontSize: 13 }}>Мерси</Text>
         <Animated.Text style={[styles.demoStamp, { color: c.accent, borderColor: c.accent, opacity: yes }]}>Знаю</Animated.Text>
         <Animated.Text style={[styles.demoStamp, { color: c.noFg, borderColor: c.noFg, opacity: no }]}>Не знаю</Animated.Text>
       </Animated.View>
-      <Text style={[styles.demoSide, { color: c.accent, textAlign: 'right' }]}>→{'\n'}Знаю</Text>
+      <View style={[styles.demoSideWrap, { alignItems: 'flex-end' }]}>
+        <Ionicons name="arrow-forward" size={18} color={c.accent} />
+        <Text style={[styles.demoSide, { color: c.accent }]}>Знаю</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30,10,20,0.45)', justifyContent: 'flex-end', zIndex: 10 },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(15,15,20,0.4)', justifyContent: 'flex-end', zIndex: 10 },
   sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 22, maxHeight: '88%' },
-  title: { fontSize: 26, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
   point: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   demo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 16, paddingVertical: 18, paddingHorizontal: 12, overflow: 'hidden' },
-  demoSide: { fontSize: 13, fontWeight: '700', width: 64 },
+  demoSideWrap: { width: 64, gap: 2 },
+  demoSide: { fontSize: 13, fontWeight: '700' },
   demoCard: { width: 120, height: 84, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   demoStamp: { position: 'absolute', top: 6, fontSize: 11, fontWeight: '800', borderWidth: 2, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
 });

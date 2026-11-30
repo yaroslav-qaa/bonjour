@@ -214,10 +214,10 @@ export function reminderPlan(now: Date, times: string[], days: Days, goal: numbe
           at,
           title: learned ? 'Ещё ' + plural(goal - learned, 'слово', 'слова', 'слов') + ' до цели' : 'Bonjour! Время французского',
           body: 'Сегодня выучено ' + learned + ' из ' + goal + '.' +
-            (s ? ' Не прерывайте серию: ' + plural(s, 'день', 'дня', 'дней') + ' 🔥' : ' 10 минут, и цель ближе.'),
+            (s ? ' Не прерывайте серию: ' + plural(s, 'день', 'дня', 'дней') + '.' : ' 10 минут, и цель ближе.'),
         });
       } else {
-        out.push({ at, title: 'Bonjour! Время французского', body: 'Цель на сегодня: ' + plural(goal, 'слово', 'слова', 'слов') + '. 10 минут, и серия продолжится 🔥' });
+        out.push({ at, title: 'Bonjour! Время французского', body: 'Цель на сегодня: ' + plural(goal, 'слово', 'слова', 'слов') + '. 10 минут, и серия продолжится.' });
       }
       if (out.length >= max) break;
     }
