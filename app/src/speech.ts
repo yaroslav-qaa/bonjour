@@ -3,7 +3,7 @@ import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
 import { tell } from './dialog';
 import { audioKey, speakable } from './say';
-import recorded from './data/audio.json';
+import { fetched, RECORDED } from './voices';
 
 export { speakable } from './say';
 
@@ -44,19 +44,20 @@ export function canSpeakFrench(): boolean {
   return !!frVoice || web.getVoices().length === 0; // voices may still be loading
 }
 
-// Preset words have recorded audio (public/audio, made by scripts/make_audio.py). It plays through one
-// <audio> element, which on iPhone also sounds with the silent switch on and needs no device voice.
-const RECORDED = new Set<string>(recorded as string[]);
+// Preset words have recorded audio (public/audio, made by scripts/make_audio.py); imported words get theirs
+// from the import service (voices.ts). It plays through one <audio> element, which on iPhone also sounds
+// with the silent switch on and needs no device voice.
 let player: HTMLAudioElement | undefined;
 
 /** Plays the recorded file for this text if there is one; false means use the device voice. */
 function playRecorded(fr: string, slow: boolean): boolean {
   const key = audioKey(fr);
-  if (!RECORDED.has(key) || typeof Audio === 'undefined') return false;
+  const src = RECORDED.has(key) ? 'audio/' + key + '.mp3' : fetched.get(key);
+  if (!src || typeof Audio === 'undefined') return false;
   if (web?.speaking) web.cancel();
   const a = player ?? (player = new Audio());
   a.pause();
-  a.src = 'audio/' + key + '.mp3';
+  a.src = src;
   a.defaultPlaybackRate = a.playbackRate = slow ? 0.7 : 1;
   (a as unknown as { preservesPitch?: boolean }).preservesPitch = true;
   a.play().catch(() => sayWithVoice(fr, slow));

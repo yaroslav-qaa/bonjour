@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 import { PRESETS } from './data/presets';
+import { fetchVoices } from './voices';
 import {
   answer as nextStep, keyOf, mergeSync, step, trackDay,
   type Card, type CardSet, type Days, type Plan, type Profile, type Progress, type StudyCard, type SyncData,
@@ -227,6 +228,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ---- Cards and settings ----
 
   const sets = useMemo(() => [...PRESETS, ...state.custom], [state.custom]);
+  // Imported words get recorded audio from the import service (presets ship with theirs).
+  useEffect(() => { fetchVoices(state.custom.flatMap((x) => x.cards.map((c) => c.fr))); }, [state.custom]);
   const allCards = useMemo(() => sets.flatMap((s) => s.cards.map((c) => ({ ...c, set: s.id }))), [sets]);
   const enabledCards = useMemo(() => {
     const off = new Set(state.disabled);

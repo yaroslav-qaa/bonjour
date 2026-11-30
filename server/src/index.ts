@@ -3,6 +3,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import Anthropic from '@anthropic-ai/sdk';
 import { extractCards, InputError, MODEL, type InputFile } from './extract.ts';
+import { speakAll, TtsError, TTS_KEY } from './tts.ts';
 
 const PORT = Number(process.env.PORT || 8787);
 const APP_TOKEN = process.env.APP_TOKEN || ''; // shared secret the app sends in x-app-token
@@ -44,9 +45,20 @@ createServer(async (req, res) => {
   res.setHeader('access-control-allow-origin', '*');
   res.setHeader('access-control-allow-headers', 'content-type, x-app-token');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
-  if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, model: MODEL });
-  if (req.method !== 'POST' || req.url !== '/import') return send(res, 404, { error: 'Не найдено' });
+  if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true, model: MODEL, tts: !!TTS_KEY });
+  if (req.method !== 'POST' || (req.url !== '/import' && req.url !== '/tts')) return send(res, 404, { error: 'Не найдено' });
   if (APP_TOKEN && req.headers['x-app-token'] !== APP_TOKEN) return send(res, 401, { error: 'Неверный ключ приложения.' });
+  if (req.url === '/tts') {
+    if (!TTS_KEY) return send(res, 503, { error: 'Озвучка не настроена.' });
+    try {
+      const body = JSON.parse(await readBody(req)) as { texts?: unknown };
+      return send(res, 200, { audio: await speakAll(body.texts) });
+    } catch (e) {
+      if (e instanceof TtsError || e instanceof SyntaxError || e instanceof InputError) return send(res, 400, { error: e.message });
+      console.error(e);
+      return send(res, 500, { error: 'Что-то пошло не так.' });
+    }
+  }
   const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   if (rateLimited(ip)) return send(res, 429, { error: 'Слишком много загрузок. Попробуйте через час.' });
 
