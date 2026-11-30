@@ -1,0 +1,223 @@
+// Pure learning logic: no React, no storage. Tested with `npm test` (node --test).
+
+export type Card = { fr: string; ru: string; say?: string; note?: string };
+export type CardSet = {
+  id: string;
+  title: string;
+  topic: string;
+  level: string;
+  custom: boolean;
+  cards: Card[];
+};
+export type StudyCard = Card & { set: string };
+/** b: step (0..MAX_STEP), t: time of the last answer (ms). */
+export type Progress = Record<string, { b: number; t: number }>;
+/** Per day "YYYY-MM-DD": l = words learned that day, a = answers given. */
+export type Days = Record<string, { l: number; a: number }>;
+
+export const LEARNED_AT = 3; // a word is "learned" after three "Знаю" in a row of steps
+export const MAX_STEP = 6;
+const DAY = 864e5;
+// Days until a learned word comes back for review, by step.
+const REVIEW_AFTER: Record<number, number> = { 3: 2, 4: 6, 5: 14, 6: 30 };
+
+export function keyOf(c: Card): string {
+  return c.fr + '|' + c.ru;
+}
+
+export function step(progress: Progress, c: Card): number {
+  const p = progress[keyOf(c)];
+  return p ? p.b : -1;
+}
+
+export function isDue(progress: Progress, c: Card, now: number): boolean {
+  const p = progress[keyOf(c)];
+  if (!p || p.b < LEARNED_AT) return false;
+  return now - p.t >= (REVIEW_AFTER[p.b] ?? 30) * DAY;
+}
+
+/** New progress entry after an answer. "Знаю" moves one step up, "Не знаю" goes back to 0. */
+export function answer(progress: Progress, c: Card, knew: boolean, now: number): { b: number; t: number } {
+  const old = step(progress, c);
+  return { b: knew ? Math.min(MAX_STEP, Math.max(old, 0) + 1) : 0, t: now };
+}
+
+export function shuffle<T>(a: T[], rnd: () => number = Math.random): T[] {
+  const out = a.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * Cards for one session: words due for review (up to a quarter), words in progress (weakest first),
+ * then new words; filled up with other learned words when the pool runs short.
+ */
+export function buildSession(
+  pool: StudyCard[],
+  progress: Progress,
+  size: number,
+  now: number,
+  rnd: () => number = Math.random,
+): StudyCard[] {
+  const s = (c: Card) => step(progress, c);
+  const due = shuffle(pool.filter((c) => isDue(progress, c, now)), rnd);
+  const learning = shuffle(pool.filter((c) => s(c) >= 0 && s(c) < LEARNED_AT), rnd).sort((a, b) => s(a) - s(b));
+  const fresh = shuffle(pool.filter((c) => s(c) < 0), rnd);
+  const known = shuffle(pool.filter((c) => s(c) >= LEARNED_AT && !isDue(progress, c, now)), rnd);
+  const reviews = due.slice(0, Math.ceil(size / 4));
+  let q = reviews.concat(learning, fresh).slice(0, size);
+  if (q.length < size) q = q.concat(due.slice(reviews.length), known).slice(0, size);
+  return q;
+}
+
+// ---- Days, goal, streak ----
+
+function pad(n: number) {
+  return (n < 10 ? '0' : '') + n;
+}
+export function dayKey(d: Date): string {
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+export function learnedOn(days: Days, k: string): number {
+  return days[k]?.l ?? 0;
+}
+
+/** Count an answer in today's stats; a word that crosses LEARNED_AT counts as learned today. */
+export function trackDay(days: Days, before: number, after: number, now: Date): Days {
+  const k = dayKey(now);
+  const d = { l: 0, a: 0, ...days[k] };
+  d.a += 1;
+  if (before < LEARNED_AT && after >= LEARNED_AT) d.l += 1;
+  return { ...days, [k]: d };
+}
+
+/** Days in a row with the goal met. Today counts only once it is met; until then the streak is still alive. */
+export function streak(days: Days, goal: number, now: Date): number {
+  const d = new Date(now);
+  let s = 0;
+  if (learnedOn(days, dayKey(d)) >= goal) s = 1;
+  d.setDate(d.getDate() - 1);
+  while (learnedOn(days, dayKey(d)) >= goal) {
+    s++;
+    d.setDate(d.getDate() - 1);
+  }
+  return s;
+}
+
+export function bestStreak(days: Days, goal: number): number {
+  const keys = Object.keys(days).filter((k) => learnedOn(days, k) >= goal).sort();
+  let best = 0, run = 0;
+  let prev: Date | null = null;
+  for (const k of keys) {
+    const t = new Date(k + 'T12:00:00');
+    run = prev && Math.round((t.getTime() - prev.getTime()) / DAY) === 1 ? run + 1 : 1;
+    prev = t;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+export function plural(n: number, one: string, few: string, many: string): string {
+  const m10 = n % 10, m100 = n % 100;
+  return n + ' ' + (m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many);
+}
+
+// ---- Writing check ----
+
+export function norm(s: string, keepAccents = false): string {
+  let out = String(s).toLowerCase()
+    .replace(/[’`´]/g, "'")
+    .replace(/[.,!?¡¿;:«»"…\-–—]/g, ' ')
+    .replace(/'\s+/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!keepAccents) out = out.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
+  return out;
+}
+
+/** "Enchanté(e)" -> ["Enchantée", "Enchanté"]; "Que ? / Quoi ?" -> each part too. */
+export function accepted(fr: string): string[] {
+  const out: string[] = [];
+  for (const p of fr.split(/\s+\/\s+/).concat(fr)) {
+    out.push(p.replace(/\(([^)]*)\)/g, '$1'));
+    out.push(p.replace(/\([^)]*\)/g, ''));
+  }
+  return out;
+}
+
+export type WriteResult = 'exact' | 'accents' | 'wrong';
+export function checkWriting(expected: string, typed: string): WriteResult {
+  let close = false;
+  for (const a of accepted(expected)) {
+    if (norm(a, true) === norm(typed, true)) return 'exact';
+    if (norm(a) === norm(typed)) close = true;
+  }
+  return close ? 'accents' : 'wrong';
+}
+
+/** Writing prompts: "A / B" cards with matching translations become two prompts. */
+export function writeItems(cards: StudyCard[]): { fr: string; ru: string; card: StudyCard }[] {
+  const items: { fr: string; ru: string; card: StudyCard }[] = [];
+  for (const c of cards) {
+    const f = c.fr.split(/\s+\/\s+/), r = c.ru.split(/\s+\/\s+/);
+    if (f.length > 1 && f.length === r.length) f.forEach((p, i) => items.push({ fr: p, ru: r[i], card: c }));
+    else items.push({ fr: c.fr, ru: c.ru, card: c });
+  }
+  return items;
+}
+
+// ---- Imported words ----
+
+/** Clean up cards that came back from the import service: trim, drop empties and duplicates. */
+export function cleanImported(cards: Card[], existing: Card[] = []): Card[] {
+  const seen = new Set(existing.map(keyOf));
+  const out: Card[] = [];
+  for (const c of cards) {
+    const card: Card = { fr: (c.fr ?? '').trim(), ru: (c.ru ?? '').trim(), say: c.say?.trim() || undefined, note: c.note?.trim() || undefined };
+    if (!card.fr || !card.ru || seen.has(keyOf(card))) continue;
+    seen.add(keyOf(card));
+    out.push(card);
+  }
+  return out;
+}
+
+// ---- Daily reminders ----
+
+export type Reminder = { at: Date; title: string; body: string };
+
+/**
+ * Local notifications for the next days at the chosen times ("HH:MM").
+ * Today's text uses today's progress; once today's goal is met, today's remaining reminders are skipped.
+ * The app reschedules on every start and after answers, so the plan stays fresh.
+ */
+export function reminderPlan(now: Date, times: string[], days: Days, goal: number, horizonDays = 14, max = 60): Reminder[] {
+  const parsed = times
+    .map((t) => t.split(':').map(Number))
+    .filter(([h, m]) => h >= 0 && h < 24 && m >= 0 && m < 60)
+    .sort((a, b) => a[0] * 60 + a[1] - (b[0] * 60 + b[1]));
+  const learned = learnedOn(days, dayKey(now));
+  const s = streak(days, goal, now);
+  const out: Reminder[] = [];
+  for (let d = 0; d < horizonDays && out.length < max; d++) {
+    for (const [h, m] of parsed) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m, 0, 0);
+      if (at.getTime() <= now.getTime()) continue;
+      if (d === 0) {
+        if (learned >= goal) continue;
+        out.push({
+          at,
+          title: learned ? 'Ещё ' + plural(goal - learned, 'слово', 'слова', 'слов') + ' до цели' : 'Bonjour! Время французского',
+          body: 'Сегодня выучено ' + learned + ' из ' + goal + '.' +
+            (s ? ' Не прерывайте серию: ' + plural(s, 'день', 'дня', 'дней') + ' 🔥' : ' 10 минут, и цель ближе.'),
+        });
+      } else {
+        out.push({ at, title: 'Bonjour! Время французского', body: 'Цель на сегодня: ' + plural(goal, 'слово', 'слова', 'слов') + '. 10 минут, и серия продолжится 🔥' });
+      }
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
