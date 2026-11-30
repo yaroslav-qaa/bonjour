@@ -19,9 +19,19 @@ curl localhost:8787/health
 
 `POST /import` with JSON `{ "files": [{ "name": "page.jpg", "mediaType": "image/jpeg", "data": "<base64>" }] }` returns `{ "title": "...", "cards": [...] }`. Errors come back as `{ "error": "..." }` in Russian, because the app shows them as they are.
 
-## Deploy
+## Deploy (free, on Render)
 
-Any Node host works, for example Render, Railway or Fly.io. Use the start command `npm start` and set `ANTHROPIC_API_KEY` and `APP_TOKEN` as secrets. Then put the public URL and the token into the app's `EXPO_PUBLIC_IMPORT_URL` and `EXPO_PUBLIC_IMPORT_TOKEN`.
+`render.yaml` in the repository root describes the service, so Render sets it up from the repo:
+
+1. Get an API key at https://console.anthropic.com (Settings → API keys) and add some credit under Billing.
+2. Sign in at https://render.com with GitHub, then choose **New → Blueprint** and pick the `bonjour` repository (branch `native-app` until it is merged).
+3. Render asks for `ANTHROPIC_API_KEY`: paste the key there. It creates `APP_TOKEN` by itself.
+4. When the deploy is live, open the service and copy its URL (like `https://bonjour-import.onrender.com`). Copy `APP_TOKEN` from the Environment tab too.
+5. Put both into `app/.env.local` as `EXPO_PUBLIC_IMPORT_URL` and `EXPO_PUBLIC_IMPORT_TOKEN`, then restart `npx expo start`.
+
+The free plan sleeps after 15 minutes without requests, and waking up takes about a minute. The app pings the service as soon as the import screen opens, so it is usually awake by the time you upload.
+
+Any other Node host works too: use the start command `npm start` and set the same two secrets.
 
 ```bash
 npm run typecheck

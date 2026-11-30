@@ -8,7 +8,7 @@ import { Button, Card, SectionTitle } from '../ui';
 import type { Review } from './Study';
 
 export function SetsScreen({ onImport, onReview }: { onImport: () => void; onReview: (r: Review) => void }) {
-  const { state, sets, allCards, setEnabled, deleteSet, resetProgress } = useStore();
+  const { state, sets, allCards, setEnabled, deleteSet, resetProgress, resetTips } = useStore();
   const c = useColors();
   const off = new Set(state.disabled);
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
@@ -104,6 +104,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
       })}
 
       <Button title="Сбросить прогресс" kind="ghost" onPress={confirmReset} style={{ marginTop: 24 }} />
+      <Button title="Показать подсказки заново" kind="ghost" onPress={resetTips} style={{ marginTop: 8 }} />
     </ScrollView>
   );
 }

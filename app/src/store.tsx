@@ -14,6 +14,7 @@ export type State = {
   custom: CardSet[]; // sets made from photos and documents
   goal: number;
   reminders: Reminders;
+  seen: string[]; // screens whose first-time tips were shown
 };
 
 const initial: State = {
@@ -24,6 +25,7 @@ const initial: State = {
   custom: [],
   goal: 25,
   reminders: { on: false, times: ['10:00', '19:00'] },
+  seen: [],
 };
 
 type Store = {
@@ -40,6 +42,8 @@ type Store = {
   setGoal: (n: number) => void;
   setReminders: (r: Reminders) => void;
   resetProgress: () => void;
+  markSeen: (id: string) => void;
+  resetTips: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -100,10 +104,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setGoal = useCallback((goal: number) => setState((s) => ({ ...s, goal })), []);
   const setReminders = useCallback((reminders: Reminders) => setState((s) => ({ ...s, reminders })), []);
   const resetProgress = useCallback(() => setState((s) => ({ ...s, progress: {} })), []);
+  const markSeen = useCallback((id: string) => setState((s) => (s.seen.includes(id) ? s : { ...s, seen: [...s.seen, id] })), []);
+  const resetTips = useCallback(() => setState((s) => ({ ...s, seen: [] })), []);
 
   const value = useMemo<Store>(
-    () => ({ ready, state, sets, enabledCards, allCards, setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress }),
-    [ready, state, sets, enabledCards, allCards, setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress],
+    () => ({ ready, state, sets, enabledCards, allCards, setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress, markSeen, resetTips }),
+    [ready, state, sets, enabledCards, allCards, setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress, markSeen, resetTips],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

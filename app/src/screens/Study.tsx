@@ -90,11 +90,20 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
     Animated.timing(flip, { toValue: to, duration: 320, useNativeDriver: true }).start();
   };
 
+  const pastSwipe = useRef(false);
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
-      onPanResponderMove: (_, g) => dragX.setValue(g.dx),
+      onPanResponderMove: (_, g) => {
+        dragX.setValue(g.dx);
+        const past = Math.abs(g.dx) > SWIPE;
+        if (past !== pastSwipe.current) {
+          pastSwipe.current = past;
+          if (past) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
+      },
       onPanResponderRelease: (_, g) => {
+        pastSwipe.current = false;
         if (Math.abs(g.dx) > SWIPE) {
           const knew = g.dx > 0;
           Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 180, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
@@ -124,13 +133,13 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
         <Text style={[styles.word, { color: c.ink }]}>{card?.fr}</Text>
         {card?.say ? <Text style={[styles.say, { color: c.ink }]}>{card.say}</Text> : null}
         {card?.note ? <Text style={[styles.note, { color: c.muted }]}>{card.note}</Text> : null}
-        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите — перевод · свайп → знаю, ← не знаю</Text> : null}
+        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите, чтобы увидеть перевод</Text> : null}
       </>
     ) : (
       <>
         <Text style={[styles.tag, { color: c.muted }]}>ПЕРЕВОД</Text>
         <Text style={[styles.word, { color: c.ink }]}>{card?.ru}</Text>
-        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите — по-французски · свайп → знаю, ← не знаю</Text> : null}
+        {hint ? <Text style={[styles.hint, { color: c.muted }]}>Нажмите, чтобы увидеть по-французски</Text> : null}
       </>
     );
 
@@ -166,7 +175,15 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
       <>
         <View style={styles.stage} {...pan.panHandlers}>
           <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: dragX }, { rotate: tilt }] }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Перевернуть карточку" onPress={toggleFlip} style={StyleSheet.absoluteFill}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Перевернуть карточку"
+              accessibilityHint="Свайп вправо — знаю, влево — не знаю"
+              accessibilityActions={[{ name: 'know', label: 'Знаю' }, { name: 'dontknow', label: 'Не знаю' }]}
+              onAccessibilityAction={(e) => onAnswer(e.nativeEvent.actionName === 'know')}
+              onPress={toggleFlip}
+              style={StyleSheet.absoluteFill}
+            >
               <Animated.View style={[styles.face, shadow, { backgroundColor: c.surface, transform: [{ perspective: 1400 }, { rotateY: rotateFront }] }]}>
                 {side(front, true)}
               </Animated.View>
@@ -178,9 +195,10 @@ export function StudyScreen({ review, onReviewTaken, go }: { review: Review | nu
             <Animated.Text style={[styles.stamp, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
           </Animated.View>
         </View>
-        <View style={styles.answer}>
-          <Button title="Не знаю" kind="no" disabled={!flipped} onPress={() => onAnswer(false)} style={styles.flex} />
-          <Button title="Знаю" disabled={!flipped} onPress={() => onAnswer(true)} style={styles.flex} />
+        <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Text style={[styles.swipeText, { color: c.noFg }]}>← Не знаю</Text>
+          <Text style={[styles.swipeMid, { color: c.muted }]}>свайп</Text>
+          <Text style={[styles.swipeText, { color: c.accent }]}>Знаю →</Text>
         </View>
       </>
     );
@@ -243,8 +261,9 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', top: 18, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 12, borderWidth: 3, fontSize: 18, fontWeight: '800', overflow: 'hidden' },
   stampYes: { left: 18, transform: [{ rotate: '-10deg' }] },
   stampNo: { right: 18, transform: [{ rotate: '10deg' }] },
-  answer: { flexDirection: 'row', gap: 10 },
-  flex: { flex: 1 },
+  swipeHint: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 6 },
+  swipeText: { fontSize: 16, fontWeight: '700' },
+  swipeMid: { fontSize: 13 },
   center: { textAlign: 'center', marginTop: 40 },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, paddingHorizontal: 8 },
   doneTitle: { fontSize: 28, fontWeight: '700', textAlign: 'center' },

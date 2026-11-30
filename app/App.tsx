@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reschedule } from './src/notify';
+import { TIPS, TipOverlay } from './src/onboarding';
 import { DictionaryScreen } from './src/screens/Dictionary';
 import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
@@ -38,7 +39,7 @@ function Main() {
   const c = useColors();
   const scheme = useColorScheme();
   const insets = useSafeAreaInsets();
-  const { ready, state } = useStore();
+  const { ready, state, markSeen } = useStore();
   const [screen, setScreen] = useState<Screen>('study');
   const [review, setReview] = useState<Review | null>(null);
   const clearReview = useCallback(() => setReview(null), []);
@@ -86,6 +87,7 @@ function Main() {
           );
         })}
       </View>
+      {ready && TIPS[screen] && !state.seen.includes(screen) ? <TipOverlay key={screen} id={screen} onDone={() => markSeen(screen)} /> : null}
     </View>
   );
 }

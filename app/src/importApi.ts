@@ -7,6 +7,11 @@ const TOKEN = process.env.EXPO_PUBLIC_IMPORT_TOKEN ?? '';
 
 export const importConfigured = !!URL_;
 
+/** The free server sleeps when idle; ping it as soon as the import screen opens so it is awake by the upload. */
+export function wakeUp() {
+  if (URL_) fetch(URL_.replace(/\/$/, '') + '/health').catch(() => {});
+}
+
 export type UploadFile = { name: string; mediaType: string; data: string; preview?: string };
 
 export async function makeCards(files: UploadFile[]): Promise<{ title: string; cards: Card[] }> {

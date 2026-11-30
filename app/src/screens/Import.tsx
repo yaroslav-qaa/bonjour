@@ -1,16 +1,26 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { importConfigured, makeCards, type UploadFile } from '../importApi';
+import { importConfigured, makeCards, wakeUp, type UploadFile } from '../importApi';
 import { cleanImported, plural, type Card } from '../logic';
 import { useStore } from '../store';
 import { useColors } from '../theme';
 import { Button, SectionTitle } from '../ui';
 
 const MAX_FILES = 10;
+const MAX_SIDE = 1600; // Claude reads images at about this size anyway; smaller uploads are faster and always fit the limits.
+
+/** A photo as a JPEG no larger than MAX_SIDE on its long edge. */
+async function shrinkPhoto(a: { uri: string; width: number; height: number; fileName?: string | null }, i: number): Promise<UploadFile> {
+  const long = Math.max(a.width, a.height);
+  const resize = long > MAX_SIDE ? [{ resize: a.width >= a.height ? { width: MAX_SIDE } : { height: MAX_SIDE } }] : [];
+  const out = await manipulateAsync(a.uri, resize, { compress: 0.75, format: SaveFormat.JPEG, base64: true });
+  return { name: a.fileName ?? 'photo-' + (i + 1) + '.jpg', mediaType: 'image/jpeg', data: out.base64 ?? '', preview: out.uri };
+}
 
 /** File contents as base64. On phones through expo-file-system; in the web preview through the browser. */
 async function readBase64(uri: string): Promise<string> {
@@ -36,28 +46,44 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
   const [title, setTitle] = useState('');
   const [cards, setCards] = useState<Card[] | null>(null);
 
+  useEffect(wakeUp, []);
+
   const add = (more: UploadFile[]) => setFiles((f) => [...f, ...more].slice(0, MAX_FILES));
+
+  const addPhotos = async (assets: ImagePicker.ImagePickerAsset[]) => {
+    try {
+      add(await Promise.all(assets.map(shrinkPhoto)));
+    } catch {
+      setError('Не удалось подготовить фото.');
+    }
+  };
 
   const fromCamera = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) { Alert.alert('Нет доступа к камере', 'Разрешите камеру для Bonjour в настройках телефона.'); return; }
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.6, base64: true });
-    if (!r.canceled) add(r.assets.filter((a) => a.base64).map((a, i) => ({ name: a.fileName ?? 'photo-' + i + '.jpg', mediaType: 'image/jpeg', data: a.base64!, preview: a.uri })));
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    if (!r.canceled) addPhotos(r.assets);
   };
   const fromPhotos = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.6, base64: true, allowsMultipleSelection: true, selectionLimit: MAX_FILES });
-    if (!r.canceled) add(r.assets.filter((a) => a.base64).map((a, i) => ({ name: a.fileName ?? 'image-' + i + '.jpg', mediaType: 'image/jpeg', data: a.base64!, preview: a.uri })));
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: MAX_FILES });
+    if (!r.canceled) addPhotos(r.assets);
   };
   const fromFiles = async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'text/plain', 'image/jpeg', 'image/png', 'image/webp'], multiple: true, copyToCacheDirectory: true });
     if (r.canceled) return;
     try {
-      const picked = await Promise.all(r.assets.map(async (a) => ({
-        name: a.name,
-        mediaType: a.mimeType ?? (a.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'text/plain'),
-        data: await readBase64(a.uri),
-        preview: a.mimeType?.startsWith('image/') ? a.uri : undefined,
-      })));
+      const picked = await Promise.all(r.assets.map(async (a, i): Promise<UploadFile> => {
+        if (a.mimeType?.startsWith('image/') && Platform.OS !== 'web') {
+          const size = await new Promise<{ width: number; height: number }>((ok, fail) => Image.getSize(a.uri, (width, height) => ok({ width, height }), fail));
+          return { ...(await shrinkPhoto({ uri: a.uri, ...size, fileName: a.name }, i)), name: a.name };
+        }
+        return {
+          name: a.name,
+          mediaType: a.mimeType ?? (a.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'text/plain'),
+          data: await readBase64(a.uri),
+          preview: a.mimeType?.startsWith('image/') ? a.uri : undefined,
+        };
+      }));
       add(picked);
     } catch {
       setError('Не удалось прочитать файл.');
@@ -132,7 +158,7 @@ export function ImportScreen({ onBack, onSaved }: { onBack: () => void; onSaved:
               {busy ? (
                 <View style={styles.busy}>
                   <ActivityIndicator color={c.accent} />
-                  <Text style={{ color: c.muted }}>Обычно это занимает 20–60 секунд.</Text>
+                  <Text style={{ color: c.muted }}>Обычно это 20–60 секунд. После долгого перерыва сервис просыпается ещё около минуты.</Text>
                 </View>
               ) : null}
             </>
