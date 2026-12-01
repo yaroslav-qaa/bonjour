@@ -84,10 +84,10 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
       setDone((d) => d + 1);
       setPos((p) => p + 1);
     } else {
-      // Show the word again a few cards later.
+      // Show the word again at the end of this session.
       const q = queue.slice();
       q.splice(pos, 1);
-      q.splice(Math.min(pos + 3, q.length), 0, cur);
+      q.push(cur);
       setQueue(q);
     }
     resetCard();
@@ -96,15 +96,15 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const onAnswerRef = useRef(onAnswer);
   onAnswerRef.current = onAnswer;
 
-  // RU–FR, card turned over and then "Знаю": the answer was seen, so it does not count; the word comes back later.
+  // RU–FR, card turned over and then "Знаю": the answer was seen, so it does not count; the word comes back at the end.
   const onPeeked = useCallback(() => {
     const cur = queue[pos];
     if (!cur) return;
     const q = queue.slice();
     q.splice(pos, 1);
-    q.splice(Math.min(pos + 3, q.length), 0, cur);
+    q.push(cur);
     setQueue(q);
-    setNotice('Перевод подсмотрен: слово вернётся позже');
+    setNotice('Перевод подсмотрен: слово вернётся в конце');
     resetCard();
   }, [queue, pos, resetCard]);
 
@@ -350,7 +350,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
           </View>
         ) : missed ? (
           <View style={styles.missed}>
-            <Text style={{ color: c.muted, fontSize: 14, flex: 1 }} numberOfLines={2}>Слово вернётся через несколько карточек</Text>
+            <Text style={{ color: c.muted, fontSize: 14, flex: 1 }} numberOfLines={2}>Слово вернётся в конце</Text>
             <Button title="Дальше" icon="arrow-forward" onPress={() => swipe(false)} style={{ paddingHorizontal: 20 }} />
           </View>
         ) : notice ? (

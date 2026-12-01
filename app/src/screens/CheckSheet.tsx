@@ -35,7 +35,7 @@ export function CheckSheet({ card, step, onDone, onClose }: { card: Card; step: 
   const tone = ok ? c.ok : c.danger;
   // A word is learned after LEARNED_AT right answers in a row; a wrong one starts the count again.
   const after = ok ? Math.max(step, 0) + 1 : 0;
-  const foot = !ok ? 'Счёт начнётся заново, слово вернётся позже'
+  const foot = !ok ? 'Счёт начнётся заново, слово вернётся в конце'
     : step >= LEARNED_AT ? 'Повторение засчитано'
     : after >= LEARNED_AT ? 'Слово выучено'
     : `Правильно ${after} из ${LEARNED_AT} до «Выучено»`;
