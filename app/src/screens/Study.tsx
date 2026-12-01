@@ -7,6 +7,7 @@ import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { Bar, Button, Header, IconTile, Segmented } from '../ui';
+import { CheckSheet } from './CheckSheet';
 
 const SESSION = 20;
 const SWIPE = 90;
@@ -32,6 +33,8 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const dragY = useRef(new Animated.Value(0)).current;
   const [armed, setArmed] = useState(false); // held up long enough: release moves the word to hard words
   const [moved, setMoved] = useState<StudyCard | null>(null); // last word moved, for "Отменить"
+  const [checking, setChecking] = useState(false); // RU–FR "Знаю": the word is being written in French
+  const [notice, setNotice] = useState(''); // short message under the card
 
   // Latest values for callbacks created once (pan responder).
   const latest = useRef({ enabledCards, progress: state.progress, focusSets });
@@ -91,6 +94,34 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const onAnswerRef = useRef(onAnswer);
   onAnswerRef.current = onAnswer;
 
+  // RU–FR, card turned over and then "Знаю": the answer was seen, so it does not count; the word comes back later.
+  const onPeeked = useCallback(() => {
+    const cur = queue[pos];
+    if (!cur) return;
+    const q = queue.slice();
+    q.splice(pos, 1);
+    q.splice(Math.min(pos + 3, q.length), 0, cur);
+    setQueue(q);
+    setNotice('Перевод подсмотрен: слово вернётся позже');
+    resetCard();
+  }, [queue, pos, resetCard]);
+
+  /** A swipe (or arrow key) to "Знаю" / "Не знаю". In RU–FR "Знаю" needs the French written first. */
+  const swipe = (knew: boolean, fast = false) => {
+    if (knew && state.dir === 'ru' && !flipped) {
+      Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+      Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+      setNotice('');
+      setChecking(true);
+      return;
+    }
+    const peeked = knew && state.dir === 'ru' && flipped;
+    Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: fast ? 160 : 180, useNativeDriver: true })
+      .start(() => (peeked ? onPeeked() : onAnswerRef.current(knew)));
+  };
+  const swipeRef = useRef(swipe);
+  swipeRef.current = swipe;
+
   // Card dragged up and held: the word leaves learning for now and goes to "Трудные слова".
   const onHard = useCallback(() => {
     const cur = queue[pos];
@@ -121,6 +152,11 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     const t = setTimeout(() => setMoved(null), 4000);
     return () => clearTimeout(t);
   }, [moved]);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 3500);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   const toggleFlip = () => {
     const to = flipped ? 0 : 1;
@@ -132,7 +168,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
 
   // On a computer: → knew it, ← didn't, space or Enter flips the card.
   useEffect(() => {
-    if (Platform.OS !== 'web' || !active) return;
+    if (Platform.OS !== 'web' || !active || checking) return;
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
@@ -141,8 +177,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
         Animated.timing(dragY, { toValue: -900, duration: 180, useNativeDriver: true }).start(() => onHardRef.current());
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
-        const knew = e.key === 'ArrowRight';
-        Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 160, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
+        swipeRef.current(e.key === 'ArrowRight', true);
       } else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         toggleFlipRef.current();
@@ -150,7 +185,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     };
     globalThis.addEventListener?.('keydown', onKey);
     return () => globalThis.removeEventListener?.('keydown', onKey);
-  }, [active, dragX, dragY, width]);
+  }, [active, checking, dragY]);
 
   const pastSwipe = useRef(false);
   const hold = useRef<{ timer?: ReturnType<typeof setTimeout>; armed: boolean }>({ armed: false });
@@ -189,8 +224,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
         if (wasArmed) {
           Animated.timing(dragY, { toValue: -900, duration: 200, useNativeDriver: true }).start(() => onHardRef.current());
         } else if (Math.abs(g.dx) > SWIPE) {
-          const knew = g.dx > 0;
-          Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 180, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
+          swipeRef.current(g.dx > 0);
         } else {
           Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
           Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
@@ -268,7 +302,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
               accessibilityLabel="Перевернуть карточку"
               accessibilityHint="Свайп вправо — знаю, влево — не знаю"
               accessibilityActions={[{ name: 'know', label: 'Знаю' }, { name: 'dontknow', label: 'Не знаю' }, { name: 'hard', label: 'В трудные слова' }]}
-              onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'hard' ? onHard() : onAnswer(e.nativeEvent.actionName === 'know'))}
+              onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'hard' ? onHard() : swipe(e.nativeEvent.actionName === 'know'))}
               onPress={toggleFlip}
               style={StyleSheet.absoluteFill}
             >
@@ -299,6 +333,11 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
               <Text style={{ color: c.accent, fontWeight: '800', fontSize: 15 }}>Отменить</Text>
             </Pressable>
           </View>
+        ) : notice ? (
+          <View style={[styles.toast, shadow, { backgroundColor: c.ink }]} accessibilityLiveRegion="polite">
+            <Ionicons name="eye-outline" size={18} color={c.surface} />
+            <Text style={{ color: c.surface, flex: 1, fontSize: 15 }}>{notice}</Text>
+          </View>
         ) : <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.swipeSide}>
             <View style={[styles.swipeIcon, { backgroundColor: c.surface, borderColor: c.line }]}><Ionicons name="close" size={22} color={c.noFg} /></View>
@@ -308,6 +347,9 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
             <View style={[styles.swipeIcon, { backgroundColor: c.accent, borderColor: c.accent }]}><Ionicons name="checkmark" size={22} color={c.onAccent} /></View>
           </View>
         </View>}
+        {checking && card ? (
+          <CheckSheet card={card} onClose={() => setChecking(false)} onDone={(knew) => { setChecking(false); onAnswer(knew); }} />
+        ) : null}
       </>
     );
   }

@@ -16,6 +16,7 @@ export const TIPS: Record<string, Tip> = {
     points: [
       { icon: 'sync-outline', text: 'Нажмите, чтобы перевернуть' },
       { icon: 'checkmark-done-outline', text: 'Три раза «знаю», и слово выучено' },
+      { icon: 'create-outline', text: 'RU–FR: «знаю» засчитается, когда слово написано по-французски' },
       { icon: 'bookmark-outline', text: 'Вверх и задержать: отложить в трудные слова' },
     ],
     button: 'Начать',
@@ -41,15 +42,6 @@ export const TIPS: Record<string, Tip> = {
     points: [
       { icon: 'camera-outline', text: 'До 10 фото, PDF или текст' },
       { icon: 'create-outline', text: 'Лишние слова можно убрать' },
-    ],
-    button: 'Понятно',
-  },
-  write: {
-    title: 'Письмо',
-    points: [
-      { icon: 'create-outline', text: 'Напишите слово по-французски' },
-      { icon: 'text-outline', text: 'Акценты на кнопках под полем' },
-      { icon: 'volume-high-outline', text: 'Диктант: напишите то, что слышите' },
     ],
     button: 'Понятно',
   },
