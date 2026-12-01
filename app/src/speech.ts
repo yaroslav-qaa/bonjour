@@ -120,3 +120,75 @@ export function sayRussian(ru: string, slow = false, voiceOnly = false) {
   web.resume?.();
   web.speak(u);
 }
+
+// ---- Listening to a whole set: French, Russian, pause, next word ----
+
+export type Clip = { text: string; lang: 'fr' | 'ru' };
+
+/** Plays one clip and resolves when it has finished (or failed). */
+function playClip(clip: Clip, stopped: () => boolean): Promise<void> {
+  return new Promise((done) => {
+    const finish = () => done();
+    if (!web) {
+      Speech.speak(clip.lang === 'ru' ? russianSpeakable(clip.text) : speakable(clip.text), {
+        language: clip.lang === 'ru' ? 'ru-RU' : 'fr-FR', rate: clip.lang === 'ru' ? 0.95 : 0.85,
+        onDone: finish, onStopped: finish, onError: finish,
+      });
+      return;
+    }
+    const key = voiceKey(clip.text, clip.lang);
+    const src = RECORDED.has(key) ? 'audio/' + key + '.mp3' : fetched.get(key);
+    if (src && typeof Audio !== 'undefined') {
+      const a = player ?? (player = new Audio());
+      a.pause();
+      a.src = src;
+      a.defaultPlaybackRate = a.playbackRate = 1;
+      a.onended = finish;
+      a.onerror = finish;
+      a.play().catch(finish);
+      return;
+    }
+    // No recording: the device voice, with a time limit in case it never reports the end.
+    const text = clip.lang === 'ru' ? russianSpeakable(clip.text) : speakable(clip.text);
+    const v = clip.lang === 'ru' ? ruVoice : frVoice;
+    const Utterance = (window as unknown as { SpeechSynthesisUtterance: new (t: string) => Record<string, unknown> }).SpeechSynthesisUtterance;
+    const u = new Utterance(text);
+    u.lang = v?.lang ?? (clip.lang === 'ru' ? 'ru-RU' : 'fr-FR');
+    try { if (v) u.voice = v; } catch { /* keep just the language */ }
+    u.rate = clip.lang === 'ru' ? 0.95 : 0.9;
+    const limit = setTimeout(finish, 1500 + text.length * 150);
+    u.onend = u.onerror = () => { clearTimeout(limit); finish(); };
+    if (stopped()) return finish();
+    web.speak(u);
+  });
+}
+
+/**
+ * Plays the clips one after another with a pause after each (pauseAfter(i) ms).
+ * The first clip starts at once, so call it from a tap. Returns stop().
+ */
+export function playClips(clips: Clip[], opts: { pauseAfter: (i: number) => number; onClip: (i: number) => void; onDone: () => void; ready?: (i: number) => Promise<unknown> | undefined }): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const session = Platform.OS === 'web' ? (navigator as unknown as { audioSession?: { type: string } }).audioSession : undefined;
+  if (session && session.type !== 'playback') session.type = 'playback';
+  const run = async (i: number) => {
+    if (stopped) return;
+    if (i >= clips.length) { opts.onDone(); return; }
+    const wait = opts.ready?.(i); // e.g. Russian audio still being fetched
+    if (wait) await wait.catch(() => {});
+    if (stopped) return;
+    opts.onClip(i);
+    await playClip(clips[i], () => stopped);
+    if (stopped) return;
+    timer = setTimeout(() => run(i + 1), opts.pauseAfter(i));
+  };
+  run(0);
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+    player?.pause();
+    if (web && (web.speaking || web.pending)) web.cancel();
+    if (!web) Speech.stop();
+  };
+}

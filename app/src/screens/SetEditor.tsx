@@ -1,17 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ask, tell } from '../dialog';
 import { fillWord, importConfigured } from '../importApi';
 import { cleanCard, keyOf, LEARNED_AT, plural, step, type Card } from '../logic';
+import { ListenButton } from '../listen';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Button, Card as Box, SectionTitle } from '../ui';
 
 /** Edit one of the person's own sets (made from a photo or file): rename it, change, delete and add words. */
-export function SetEditor({ id, onClose }: { id: string; onClose: () => void }) {
+type Listen = { bar: ReactNode; play: (id: string, title: string, cards: Card[]) => void; playing: (id: string) => boolean };
+
+export function SetEditor({ id, onClose, listen }: { id: string; onClose: () => void; listen?: Listen }) {
   const { state, updateSet, deleteSet } = useStore();
   const c = useColors();
   const set = state.custom.find((s) => s.id === id);
@@ -58,7 +61,13 @@ export function SetEditor({ id, onClose }: { id: string; onClose: () => void }) 
         accessibilityLabel="Название набора"
         style={[styles.title, { color: c.ink, borderBottomColor: c.line }]}
       />
-      <Text style={{ color: c.muted, fontSize: 15, marginTop: 6 }}>{plural(set.cards.length, 'слово', 'слова', 'слов')}</Text>
+      <View style={styles.countRow}>
+        <Text style={{ color: c.muted, fontSize: 15, flex: 1 }}>{plural(set.cards.length, 'слово', 'слова', 'слов')}</Text>
+        {listen && set.cards.length ? (
+          <ListenButton playing={listen.playing('set:' + id)} title={set.title} onPress={() => listen.play('set:' + id, set.title, set.cards)} />
+        ) : null}
+      </View>
+      {listen?.bar}
 
       <Pressable accessibilityRole="button" onPress={() => setEditing('new')}
         style={({ pressed }) => [styles.add, { borderColor: c.accent, backgroundColor: pressed ? c.soft : c.surface }]}>
@@ -183,6 +192,7 @@ function WordSheet({ word, taken, onSave, onDelete, onClose }: {
 const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 40 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 8 },
+  countRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16, paddingVertical: 14, marginTop: 18 },
   word: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 12 },
   frRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

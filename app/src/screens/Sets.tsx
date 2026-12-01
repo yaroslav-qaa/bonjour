@@ -9,6 +9,7 @@ import { shadow, useColors } from '../theme';
 import { BackLink, Bar, Card, Header, IconTile, Row, SectionTitle, Toggle, type IconName } from '../ui';
 import type { Review } from './Study';
 import { SetEditor } from './SetEditor';
+import { ListenBar, ListenButton, useListen } from '../listen';
 
 const MINE = 'Мои наборы';
 const TOPIC_ICONS: Record<string, IconName> = {
@@ -35,6 +36,17 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [hardOpen, setHardOpen] = useState(false);
+  const listen = useListen();
+  // Play/stop toggle: reads the words aloud, French then Russian.
+  const play = (id: string, title: string, cards: { fr: string; ru: string }[]) =>
+    listen.now?.id === id ? listen.stop() : listen.start(id, title, cards as StudyCard[]);
+  const playing = (id: string) => listen.now?.id === id;
+  const bar = <ListenBar now={listen.now} onStop={listen.stop} />;
+  // A folder plays the words of its switched-on sets (or all of them when every set is off).
+  const folderCards = (g: { sets: CardSet[] }) => {
+    const on = g.sets.filter(isOn);
+    return (on.length ? on : g.sets).flatMap((s) => s.cards);
+  };
   const off = new Set(state.disabled);
   const isOn = (s: CardSet) => (s.id === HARD_SET ? state.hardOn : !off.has(s.id));
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
@@ -62,6 +74,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         sub={[s.level, `${k} / ${s.cards.length}`].filter(Boolean).join(' · ')}
         right={
           <View style={styles.rowRight}>
+            {s.cards.length ? <ListenButton playing={playing('set:' + s.id)} title={s.title} onPress={() => play('set:' + s.id, s.title, s.cards)} /> : null}
             {s.custom || hard ? (
               <Pressable accessibilityLabel={'Изменить набор ' + s.title} onPress={() => (hard ? setHardOpen(true) : setEditing(s.id))} hitSlop={8} style={styles.icon}>
                 <Ionicons name="create-outline" size={20} color={c.accent} />
@@ -80,7 +93,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     );
   };
 
-  if (editing) return <SetEditor id={editing} onClose={() => setEditing(null)} />;
+  if (editing) return <SetEditor id={editing} onClose={() => setEditing(null)} listen={{ bar, play, playing }} />;
 
   // "Трудные слова": the words moved there from the cards; each can go back to its own set.
   const hardSet = sets.find((s) => s.id === HARD_SET);
@@ -90,7 +103,11 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
       <ScrollView contentContainerStyle={styles.wrap}>
         <BackLink label="Мои наборы" onPress={() => setHardOpen(false)} />
         <Header title="Трудные слова" subtitle={String(words.length)}
-          right={<Toggle value={state.hardOn} onChange={setHardOn} label="Учить трудные слова" />} />
+          right={<View style={styles.rowRight}>
+            {words.length ? <ListenButton playing={playing('set:' + HARD_SET)} title="Трудные слова" onPress={() => play('set:' + HARD_SET, 'Трудные слова', words)} /> : null}
+            <Toggle value={state.hardOn} onChange={setHardOn} label="Учить трудные слова" />
+          </View>} />
+        {bar}
         <Text style={{ color: c.muted, fontSize: 15, marginTop: 6 }}>{state.hardOn ? 'Учатся вместе с остальными' : 'Пока не учатся'}</Text>
         <Card style={[styles.list, { marginTop: 14 }]}>
           {words.length ? words.map((w, i) => (
@@ -118,8 +135,12 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         <Header
           title={group.topic}
           subtitle={`${onCount} / ${group.sets.length}`}
-          right={<Toggle value={allOn} onChange={(v) => { setEnabled(group.sets.map((s) => s.id), v); if (group.sets.some((s) => s.id === HARD_SET)) setHardOn(v); }} label={'Вся тема ' + group.topic} />}
+          right={<View style={styles.rowRight}>
+            <ListenButton playing={playing('topic:' + group.topic)} title={group.topic} onPress={() => play('topic:' + group.topic, group.topic, folderCards(group))} />
+            <Toggle value={allOn} onChange={(v) => { setEnabled(group.sets.map((s) => s.id), v); if (group.sets.some((s) => s.id === HARD_SET)) setHardOn(v); }} label={'Вся тема ' + group.topic} />
+          </View>}
         />
+        {bar}
         <Card style={[styles.list, { marginTop: 10 }]}>{group.sets.map(row)}</Card>
       </ScrollView>
     );
@@ -128,6 +149,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <Header title="Наборы" />
+      {bar}
 
       <Pressable accessibilityRole="button" onPress={onImport}
         style={({ pressed }) => [styles.importTile, shadow, { backgroundColor: c.accent, opacity: pressed ? 0.85 : 1 }]}>
@@ -154,9 +176,12 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
             >
               <View style={styles.tileTop}>
                 <IconTile icon={TOPIC_ICONS[g.topic] ?? 'albums-outline'} size={40} tone={isOff ? 'neutral' : 'accent'} />
-                <Text style={[styles.badge, { color: isOff ? c.muted : c.accent, backgroundColor: isOff ? c.chip : c.soft }]}>
-                  {isOff ? 'выкл.' : `${onSets.length}/${g.sets.length}`}
-                </Text>
+                <View style={styles.tileRight}>
+                  <Text style={[styles.badge, { color: isOff ? c.muted : c.accent, backgroundColor: isOff ? c.chip : c.soft }]}>
+                    {isOff ? 'выкл.' : `${onSets.length}/${g.sets.length}`}
+                  </Text>
+                  {words ? <ListenButton playing={playing('topic:' + g.topic)} title={g.topic} onPress={() => play('topic:' + g.topic, g.topic, folderCards(g))} /> : null}
+                </View>
               </View>
               <Text style={[styles.tileTitle, { color: isOff ? c.muted : c.ink }]} numberOfLines={1}>{g.topic}</Text>
               <Bar value={words ? done / words : 0} height={4} />
@@ -194,6 +219,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   tile: { flexBasis: '46%', flexGrow: 1, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 6 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 },
+  tileRight: { alignItems: 'flex-end', gap: 8 },
   tileTitle: { fontSize: 16, fontWeight: '700' },
   badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
   bulk: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, marginHorizontal: 4 },
