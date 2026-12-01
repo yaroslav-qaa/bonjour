@@ -118,12 +118,12 @@ function SwipeDemo() {
       <Animated.View style={[styles.demoCard, shadow, { backgroundColor: c.surface, borderColor: c.line, borderWidth: StyleSheet.hairlineWidth, transform: [{ translateX: x }, { rotate }] }]}>
         <Text style={{ color: c.ink, fontSize: 20, fontWeight: '700' }}>Merci</Text>
         <Text style={{ color: c.muted, fontSize: 13 }}>Мерси</Text>
-        <Animated.Text style={[styles.demoStamp, { color: c.accent, borderColor: c.accent, opacity: yes }]}>Знаю</Animated.Text>
+        <Animated.Text style={[styles.demoStamp, { color: c.ok, borderColor: c.ok, opacity: yes }]}>Знаю</Animated.Text>
         <Animated.Text style={[styles.demoStamp, { color: c.noFg, borderColor: c.noFg, opacity: no }]}>Не знаю</Animated.Text>
       </Animated.View>
       <View style={[styles.demoSideWrap, { alignItems: 'flex-end' }]}>
-        <Ionicons name="arrow-forward" size={18} color={c.accent} />
-        <Text style={[styles.demoSide, { color: c.accent }]}>Знаю</Text>
+        <Ionicons name="arrow-forward" size={18} color={c.ok} />
+        <Text style={[styles.demoSide, { color: c.ok }]}>Знаю</Text>
       </View>
     </View>
   );

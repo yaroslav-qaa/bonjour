@@ -66,7 +66,7 @@ export function TestsScreen({ active }: { active: boolean }) {
       <ScrollView contentContainerStyle={styles.wrap}>
         <BackLink label="Тесты" onPress={() => setRun(null)} />
         <Card style={styles.result}>
-          <IconTile icon={ok ? 'trophy' : 'refresh'} size={60} tone={ok ? 'solid' : 'accent'} />
+          <IconTile icon={ok ? 'trophy' : 'refresh'} size={60} tone={ok ? 'ok' : 'accent'} />
           <Text style={[styles.big, { color: c.ink }]}>{right}<Text style={{ color: c.muted, fontSize: 28 }}> / {total}</Text></Text>
           <Text style={{ color: c.muted, fontSize: 15, fontWeight: '600' }}>{ok ? 'Тест пройден' : 'Нужно 80%'}</Text>
           <View style={{ alignSelf: 'stretch', marginTop: 6 }}><Bar value={right / total} /></View>
@@ -81,8 +81,8 @@ export function TestsScreen({ active }: { active: boolean }) {
             <Text style={{ color: c.muted, fontSize: 13, fontWeight: '600' }}>{KIND_LABEL[item.kind]}</Text>
             <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{item.prompt}</Text>
             <View style={styles.line}>
-              <Ionicons name="checkmark-circle" size={18} color={c.accent} />
-              <Text style={{ color: c.accent, fontSize: 16, fontWeight: '700', flex: 1 }}>{item.answer}</Text>
+              <Ionicons name="checkmark-circle" size={18} color={c.ok} />
+              <Text style={{ color: c.ok, fontSize: 16, fontWeight: '700', flex: 1 }}>{item.answer}</Text>
               {item.say ? (
                 <Pressable onPress={() => sayFrench(item.say!)} hitSlop={8} accessibilityLabel="Произнести">
                   <Ionicons name="volume-high-outline" size={20} color={c.accent} />
@@ -133,12 +133,12 @@ export function TestsScreen({ active }: { active: boolean }) {
                 key={o} onPress={() => pick(o)} disabled={answered} accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.option,
-                  { backgroundColor: isRight ? c.soft : isWrong ? c.dangerBg : pressed ? c.chip : c.surface, borderColor: isRight ? c.accent : isWrong ? c.danger : c.line },
+                  { backgroundColor: isRight ? c.okBg : isWrong ? c.dangerBg : pressed ? c.chip : c.surface, borderColor: isRight ? c.ok : isWrong ? c.danger : c.line },
                 ]}
               >
                 <Text style={[styles.num, { color: c.muted }]}>{k + 1}</Text>
-                <Text style={[styles.optText, { color: isRight ? c.accent : isWrong ? c.danger : c.ink }]}>{o}</Text>
-                {isRight ? <Ionicons name="checkmark-circle" size={22} color={c.accent} /> : null}
+                <Text style={[styles.optText, { color: isRight ? c.ok : isWrong ? c.danger : c.ink }]}>{o}</Text>
+                {isRight ? <Ionicons name="checkmark-circle" size={22} color={c.ok} /> : null}
                 {isWrong ? <Ionicons name="close-circle" size={22} color={c.danger} /> : null}
               </Pressable>
             );
@@ -147,7 +147,7 @@ export function TestsScreen({ active }: { active: boolean }) {
         {answered ? (
           <>
             {item.hint || (item.say && item.kind === 'grammar') ? (
-              <View style={[styles.hint, { backgroundColor: right ? c.soft : c.dangerBg }]}>
+              <View style={[styles.hint, { backgroundColor: right ? c.okBg : c.dangerBg }]}>
                 {item.say && item.kind === 'grammar' ? (
                   <View style={styles.line}>
                     <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700', flex: 1 }}>{item.say}</Text>
@@ -181,7 +181,7 @@ export function TestsScreen({ active }: { active: boolean }) {
               return (
                 <Pressable key={t.id} onPress={() => start(t)} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
                   <View style={[styles.row, k > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
-                    <View style={[styles.badge, { backgroundColor: ok ? c.accent : t.review ? c.chip : c.soft }]}>
+                    <View style={[styles.badge, { backgroundColor: ok ? c.ok : t.review ? c.chip : c.soft }]}>
                       {t.review
                         ? <Ionicons name="repeat" size={18} color={ok ? c.onAccent : c.muted} />
                         : <Text style={{ color: ok ? c.onAccent : c.accent, fontWeight: '800', fontSize: 15 }}>{t.lessons[0]}</Text>}
@@ -190,7 +190,7 @@ export function TestsScreen({ active }: { active: boolean }) {
                       <Text style={[styles.rowTitle, { color: c.ink }]} numberOfLines={1}>{t.title}</Text>
                       <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }} numberOfLines={1}>{t.sub}</Text>
                     </View>
-                    {sc ? <Text style={{ color: ok ? c.accent : c.muted, fontWeight: '700', fontSize: 14 }}>{sc.best} / {sc.total}</Text> : null}
+                    {sc ? <Text style={{ color: ok ? c.ok : c.muted, fontWeight: '700', fontSize: 14 }}>{sc.best} / {sc.total}</Text> : null}
                     <Ionicons name="chevron-forward" size={18} color={c.muted} />
                   </View>
                 </Pressable>

@@ -115,10 +115,10 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 }
 
 /** An icon on a soft pink circle. */
-export function IconTile({ icon, size = 40, tone = 'accent' }: { icon: IconName; size?: number; tone?: 'accent' | 'solid' | 'neutral' }) {
+export function IconTile({ icon, size = 40, tone = 'accent' }: { icon: IconName; size?: number; tone?: 'accent' | 'solid' | 'neutral' | 'ok' }) {
   const c = useColors();
-  const bg = tone === 'solid' ? c.accent : tone === 'neutral' ? c.chip : c.soft;
-  const fg = tone === 'solid' ? c.onAccent : tone === 'neutral' ? c.muted : c.accent;
+  const bg = tone === 'ok' ? c.ok : tone === 'solid' ? c.accent : tone === 'neutral' ? c.chip : c.soft;
+  const fg = tone === 'ok' || tone === 'solid' ? c.onAccent : tone === 'neutral' ? c.muted : c.accent;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={icon} size={Math.round(size * 0.5)} color={fg} />

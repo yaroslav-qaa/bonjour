@@ -315,7 +315,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
             </Pressable>
             {/* Stamps only show while swiping; they sit under the speaker and never take taps. */}
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-              <Animated.Text style={[styles.stamp, styles.stampYes, { color: c.accent, borderColor: c.accent, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
+              <Animated.Text style={[styles.stamp, styles.stampYes, { color: c.ok, borderColor: c.ok, backgroundColor: c.surface, opacity: yesOpacity }]}>Знаю</Animated.Text>
               <Animated.Text style={[styles.stamp, styles.stampNo, { color: c.noFg, borderColor: c.noFg, backgroundColor: c.surface, opacity: noOpacity }]}>Не знаю</Animated.Text>
             </View>
             {(front === 'fr') !== flipped ? (
@@ -344,7 +344,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
           </View>
           <Ionicons name="swap-horizontal" size={18} color={c.muted} />
           <View style={[styles.swipeSide, { justifyContent: 'flex-end' }]}>
-            <View style={[styles.swipeIcon, { backgroundColor: c.accent, borderColor: c.accent }]}><Ionicons name="checkmark" size={22} color={c.onAccent} /></View>
+            <View style={[styles.swipeIcon, { backgroundColor: c.ok, borderColor: c.ok }]}><Ionicons name="checkmark" size={22} color="#FFFFFF" /></View>
           </View>
         </View>}
         {checking && card ? (

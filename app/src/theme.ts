@@ -15,6 +15,8 @@ const light = {
   noFg: '#4A4A52', // "Не знаю"
   danger: '#D33A2C',
   dangerBg: '#FDEEEC',
+  ok: '#1E9A57', // correct answers and "Знаю": always green, never pink
+  okBg: '#E7F6ED',
 };
 export type Colors = typeof light;
 const dark: Colors = {
@@ -31,6 +33,8 @@ const dark: Colors = {
   noFg: '#D8D8DE',
   danger: '#FF7A6E',
   dangerBg: '#3A1D1B',
+  ok: '#4CCB85',
+  okBg: '#173322',
 };
 
 export function useColors(): Colors {
