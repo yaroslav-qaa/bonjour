@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { buildSession, dayKey, learnedOn, plural, shuffle, streak, type StudyCard } from '../logic';
+import { buildSession, dayKey, learnedOn, plural, shuffle, step, streak, type StudyCard } from '../logic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
@@ -35,12 +35,14 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const [moved, setMoved] = useState<StudyCard | null>(null); // last word moved, for "Отменить"
   const [checking, setChecking] = useState(false); // RU–FR "Знаю": the word is being written in French
   const [notice, setNotice] = useState(''); // short message under the card
+  const [missed, setMissed] = useState(false); // "Не знаю": the card is turned to the answer until the next swipe or "Дальше"
 
   // Latest values for callbacks created once (pan responder).
   const latest = useRef({ enabledCards, progress: state.progress, focusSets });
   latest.current = { enabledCards, progress: state.progress, focusSets };
 
   const resetCard = useCallback(() => {
+    setMissed(false);
     setFlipped(false);
     flip.setValue(0);
     dragX.setValue(0);
@@ -108,6 +110,20 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
 
   /** A swipe (or arrow key) to "Знаю" / "Не знаю". In RU–FR "Знаю" needs the French written first. */
   const swipe = (knew: boolean, fast = false) => {
+    const fly = (dir: number, then: () => void) =>
+      Animated.timing(dragX, { toValue: dir * (width + 100), duration: fast ? 160 : 180, useNativeDriver: true }).start(then);
+    if (missed) { fly(knew ? 1 : -1, () => onAnswerRef.current(false)); return; } // the answer was shown: any swipe goes on
+    if (!knew && !flipped && card) {
+      // "Не знаю": turn the card to the answer and say the French; the word counts as not known on the next swipe.
+      Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+      Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+      setFlipped(true);
+      Animated.timing(flip, { toValue: 1, duration: 320, useNativeDriver: true }).start();
+      setMissed(true);
+      setNotice('');
+      sayFrench(card.fr); // still inside the swipe, so browsers allow the sound
+      return;
+    }
     if (knew && state.dir === 'ru' && !flipped) {
       Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
       Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
@@ -116,8 +132,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
       return;
     }
     const peeked = knew && state.dir === 'ru' && flipped;
-    Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: fast ? 160 : 180, useNativeDriver: true })
-      .start(() => (peeked ? onPeeked() : onAnswerRef.current(knew)));
+    fly(knew ? 1 : -1, () => (peeked ? onPeeked() : onAnswerRef.current(knew)));
   };
   const swipeRef = useRef(swipe);
   swipeRef.current = swipe;
@@ -333,6 +348,11 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
               <Text style={{ color: c.accent, fontWeight: '800', fontSize: 15 }}>Отменить</Text>
             </Pressable>
           </View>
+        ) : missed ? (
+          <View style={styles.missed}>
+            <Text style={{ color: c.muted, fontSize: 14, flex: 1 }} numberOfLines={2}>Слово вернётся через несколько карточек</Text>
+            <Button title="Дальше" icon="arrow-forward" onPress={() => swipe(false)} style={{ paddingHorizontal: 20 }} />
+          </View>
         ) : notice ? (
           <View style={[styles.toast, shadow, { backgroundColor: c.ink }]} accessibilityLiveRegion="polite">
             <Ionicons name="eye-outline" size={18} color={c.surface} />
@@ -348,7 +368,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
           </View>
         </View>}
         {checking && card ? (
-          <CheckSheet card={card} onClose={() => setChecking(false)} onDone={(knew) => { setChecking(false); onAnswer(knew); }} />
+          <CheckSheet card={card} step={step(state.progress, card)} onClose={() => setChecking(false)} onDone={(knew) => { setChecking(false); onAnswer(knew); }} />
         ) : null}
       </>
     );
@@ -410,6 +430,7 @@ const styles = StyleSheet.create({
   stamp: { position: 'absolute', top: 22, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2.5, fontSize: 18, fontWeight: '800', overflow: 'hidden' },
   stampYes: { left: 22, transform: [{ rotate: '-8deg' }] },
   stampNo: { right: 22, transform: [{ rotate: '8deg' }] },
+  missed: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 2 },
   swipeHint: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4, paddingTop: 2 },
   swipeSide: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   swipeIcon: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

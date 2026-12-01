@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { checkWriting, type Card, type WriteResult } from '../logic';
+import { checkWriting, LEARNED_AT, type Card, type WriteResult } from '../logic';
 import { sayFrench } from '../speech';
 import { shadow, useColors } from '../theme';
 import { Button } from '../ui';
@@ -12,7 +12,7 @@ import { Button } from '../ui';
  * onDone(true) when it was right (accents forgiven), onDone(false) when wrong or "Не помню";
  * onClose when the sheet is closed without an answer (nothing changes).
  */
-export function CheckSheet({ card, onDone, onClose }: { card: Card; onDone: (knew: boolean) => void; onClose: () => void }) {
+export function CheckSheet({ card, step, onDone, onClose }: { card: Card; step: number; onDone: (knew: boolean) => void; onClose: () => void }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
@@ -33,6 +33,12 @@ export function CheckSheet({ card, onDone, onClose }: { card: Card; onDone: (kne
 
   const status = gaveUp ? 'Правильный ответ' : result === 'exact' ? 'Верно' : result === 'accents' ? 'Верно, проверьте акценты' : 'Неправильно';
   const tone = ok ? c.ok : c.danger;
+  // A word is learned after LEARNED_AT right answers in a row; a wrong one starts the count again.
+  const after = ok ? Math.max(step, 0) + 1 : 0;
+  const foot = !ok ? 'Счёт начнётся заново, слово вернётся позже'
+    : step >= LEARNED_AT ? 'Повторение засчитано'
+    : after >= LEARNED_AT ? 'Слово выучено'
+    : `Правильно ${after} из ${LEARNED_AT} до «Выучено»`;
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -103,8 +109,13 @@ export function CheckSheet({ card, onDone, onClose }: { card: Card; onDone: (kne
 
             {result ? (
               <>
+                <View style={styles.progress} accessibilityLabel={`${Math.min(after, LEARNED_AT)} из ${LEARNED_AT}`}>
+                  {Array.from({ length: LEARNED_AT }, (_, i) => (
+                    <View key={i} style={[styles.dot, { backgroundColor: i < after ? c.ok : c.line }]} />
+                  ))}
+                </View>
+                <Text style={[styles.foot, { color: c.muted }]}>{foot}</Text>
                 <Button title="Дальше" icon="arrow-forward" onPress={check} />
-                <Text style={[styles.foot, { color: c.muted }]}>{ok ? 'Засчитано как «знаю»' : 'Слово вернётся через несколько карточек'}</Text>
               </>
             ) : (
               <View style={styles.actions}>
@@ -141,5 +152,7 @@ const styles = StyleSheet.create({
   fr: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   speak: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   yours: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
-  foot: { fontSize: 14, textAlign: 'center', marginTop: -6 },
+  progress: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  dot: { width: 28, height: 6, borderRadius: 3 },
+  foot: { fontSize: 14, textAlign: 'center', marginTop: -8, lineHeight: 20, paddingHorizontal: 12 },
 });
