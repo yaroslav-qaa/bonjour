@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { PRESETS } from './data/presets';
 import { fetchVoices } from './voices';
 import {
-  answer as nextStep, keyOf, mergeSync, step, trackDay,
+  answer as nextStep, keyOf, mergeSync, moveProgress, step, trackDay,
   type Card, type CardSet, type Days, type Plan, type Profile, type Progress, type StudyCard, type SyncData,
 } from './logic';
 import { authError, supabase } from './supabase';
@@ -24,6 +24,8 @@ export type State = {
   onboarded: boolean; // the first-launch questions were answered
   profile: Profile | null; // answers to those questions
   focus: string[]; // topics from the plan; their new words come first
+  hard: string[]; // keys of words moved to "Трудные слова": left out of learning unless hardOn
+  hardOn: boolean;
   deleted: string[]; // own sets deleted here, so sync doesn't bring them back
   resetAt: number; // when progress was last reset
   settingsAt: number; // when settings last changed; the newer copy wins on sync
@@ -41,6 +43,8 @@ const initial: State = {
   onboarded: false,
   profile: null,
   focus: [],
+  hard: [],
+  hardOn: false,
   deleted: [],
   resetAt: 0,
   settingsAt: 0,
@@ -63,6 +67,11 @@ type Store = {
   answer: (c: Card, knew: boolean) => void;
   addSet: (title: string, cards: Card[]) => CardSet;
   deleteSet: (id: string) => void;
+  /** Rename an own set and/or replace its words; moved = [old word, new word] keeps that word's progress. */
+  updateSet: (id: string, change: { title?: string; cards?: Card[] }, moved?: [Card, Card]) => void;
+  /** Move a word to "Трудные слова" (out of learning for now), or back. */
+  setHard: (c: Card, hard: boolean) => void;
+  setHardOn: (on: boolean) => void;
   setGoal: (n: number) => void;
   setReminders: (r: Reminders) => void;
   resetProgress: () => void;
@@ -78,11 +87,12 @@ type Store = {
 };
 
 const Ctx = createContext<Store | null>(null);
+export const HARD_SET = 'hard';
 
 function toSync(s: State): SyncData {
   return {
     progress: s.progress, days: s.days, custom: s.custom, deleted: s.deleted, resetAt: s.resetAt,
-    settings: { dir: s.dir, disabled: s.disabled, goal: s.goal, reminders: s.reminders, profile: s.profile, focus: s.focus },
+    settings: { dir: s.dir, disabled: s.disabled, goal: s.goal, reminders: s.reminders, profile: s.profile, focus: s.focus, hard: s.hard, hardOn: s.hardOn },
     settingsAt: s.settingsAt,
   };
 }
@@ -228,14 +238,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // ---- Cards and settings ----
 
-  const sets = useMemo(() => [...PRESETS, ...state.custom], [state.custom]);
+  // "Трудные слова": a set of its own, made of the words moved there; they leave their own sets meanwhile.
+  const sets = useMemo(() => {
+    const own = [...PRESETS, ...state.custom];
+    if (!state.hard.length) return own;
+    const hardKeys = new Set(state.hard);
+    const byKey = new Map(own.flatMap((x) => x.cards).map((c) => [keyOf(c), c] as const));
+    const hardCards = state.hard.map((k) => byKey.get(k)).filter((c): c is Card => !!c);
+    const rest = own.map((x) => (x.cards.some((c) => hardKeys.has(keyOf(c))) ? { ...x, cards: x.cards.filter((c) => !hardKeys.has(keyOf(c))) } : x));
+    return [...rest, { id: HARD_SET, title: 'Трудные слова', topic: 'Мои наборы', level: '', custom: false, cards: hardCards }];
+  }, [state.custom, state.hard]);
   // Imported words get recorded audio from the import service (presets ship with theirs).
   useEffect(() => { fetchVoices(state.custom.flatMap((x) => x.cards.map((c) => c.fr))); }, [state.custom]);
   const allCards = useMemo(() => sets.flatMap((s) => s.cards.map((c) => ({ ...c, set: s.id }))), [sets]);
   const enabledCards = useMemo(() => {
     const off = new Set(state.disabled);
-    return allCards.filter((c) => !off.has(c.set));
-  }, [allCards, state.disabled]);
+    return allCards.filter((c) => (c.set === HARD_SET ? state.hardOn : !off.has(c.set)));
+  }, [allCards, state.disabled, state.hardOn]);
 
   const setDir = useCallback((dir: State['dir']) => setState((s) => settings(s, { dir })), []);
   const setEnabled = useCallback((ids: string[], on: boolean) => {
@@ -263,6 +282,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const setGoal = useCallback((goal: number) => setState((s) => settings(s, { goal })), []);
   const setReminders = useCallback((reminders: Reminders) => setState((s) => settings(s, { reminders })), []);
+  const updateSet = useCallback((id: string, change: { title?: string; cards?: Card[] }, moved?: [Card, Card]) => {
+    setState((s) => {
+      const now = Date.now();
+      return {
+        ...s,
+        custom: s.custom.map((x) => (x.id === id ? { ...x, ...change, title: (change.title ?? x.title).trim() || x.title, editedAt: now } : x)),
+        progress: moved ? moveProgress(s.progress, moved[0], moved[1], now) : s.progress,
+      };
+    });
+  }, []);
+  const setHard = useCallback((c: Card, hard: boolean) => {
+    const k = keyOf(c);
+    setState((s) => settings(s, { hard: hard ? [...s.hard.filter((x) => x !== k), k] : s.hard.filter((x) => x !== k) }));
+  }, []);
+  const setHardOn = useCallback((on: boolean) => setState((s) => settings(s, { hardOn: on })), []);
   const resetProgress = useCallback(() => setState((s) => ({ ...s, progress: {}, resetAt: Date.now() })), []);
   const markSeen = useCallback((id: string) => setState((s) => (s.seen.includes(id) ? s : { ...s, seen: [...s.seen, id] })), []);
   const resetTips = useCallback(() => setState((s) => ({ ...s, seen: [] })), []);
@@ -274,11 +308,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ready, state, sets, enabledCards, allCards, account, sync,
-      setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress, markSeen, resetTips,
+      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, setGoal, setReminders, resetProgress, markSeen, resetTips,
       applyPlan, setOnboarded, signUp, signIn, signOut, deleteAccount, syncNow,
     }),
     [ready, state, sets, enabledCards, allCards, account, sync,
-      setDir, setEnabled, answer, addSet, deleteSet, setGoal, setReminders, resetProgress, markSeen, resetTips,
+      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, setGoal, setReminders, resetProgress, markSeen, resetTips,
       applyPlan, setOnboarded, signUp, signIn, signOut, deleteAccount, syncNow],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

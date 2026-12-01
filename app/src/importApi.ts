@@ -36,3 +36,21 @@ export async function makeCards(files: UploadFile[]): Promise<{ title: string; c
     clearTimeout(timer);
   }
 }
+
+/** Translation, pronunciation and hint for one French word typed by hand (same service and rules as photo import). */
+export async function fillWord(fr: string): Promise<Card | null> {
+  if (!URL_) throw new Error('Сервис импорта не настроен.');
+  try {
+    const res = await fetch(URL_.replace(/\/$/, '') + '/import', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-app-token': TOKEN },
+      body: JSON.stringify({ text: fr }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { cards?: Card[]; error?: string };
+    if (!res.ok) throw new Error(body.error || 'Ошибка сервиса (' + res.status + ')');
+    return body.cards?.[0] ?? null;
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error('Нет связи с сервисом. Проверьте интернет.');
+    throw e;
+  }
+}

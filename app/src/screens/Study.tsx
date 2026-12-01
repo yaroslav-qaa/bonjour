@@ -10,11 +10,13 @@ import { Bar, Button, Header, IconTile, Segmented } from '../ui';
 
 const SESSION = 20;
 const SWIPE = 90;
+const UP = 80; // drag up this far and hold to move the word to "Трудные слова"
+const HOLD_MS = 450;
 
 export type Review = { cards: StudyCard[]; label: string };
 
 export function StudyScreen({ review, onReviewTaken, go, active = true }: { review: Review | null; onReviewTaken: () => void; go: (tab: 'sets' | 'progress') => void; active?: boolean }) {
-  const { ready, state, sets, enabledCards, answer, setDir } = useStore();
+  const { ready, state, sets, enabledCards, answer, setDir, setHard } = useStore();
   const focusSets = useMemo(() => new Set(sets.filter((x) => state.focus.includes(x.topic)).map((x) => x.id)), [sets, state.focus]);
   const c = useColors();
   const { width } = useWindowDimensions();
@@ -27,6 +29,9 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const [flipped, setFlipped] = useState(false);
   const flip = useRef(new Animated.Value(0)).current;
   const dragX = useRef(new Animated.Value(0)).current;
+  const dragY = useRef(new Animated.Value(0)).current;
+  const [armed, setArmed] = useState(false); // held up long enough: release moves the word to hard words
+  const [moved, setMoved] = useState<StudyCard | null>(null); // last word moved, for "Отменить"
 
   // Latest values for callbacks created once (pan responder).
   const latest = useRef({ enabledCards, progress: state.progress, focusSets });
@@ -36,7 +41,8 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     setFlipped(false);
     flip.setValue(0);
     dragX.setValue(0);
-  }, [flip, dragX]);
+    dragY.setValue(0);
+  }, [flip, dragX, dragY]);
 
   const start = useCallback((list?: StudyCard[], lbl = '') => {
     const q = list ? shuffle(list) : buildSession(latest.current.enabledCards, latest.current.progress, SESSION, Date.now(), Math.random, latest.current.focusSets);
@@ -48,8 +54,8 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     resetCard();
   }, [resetCard]);
 
-  // New session when the app is loaded or the chosen sets change.
-  const setsKey = state.disabled.join(',') + '|' + state.custom.map((s) => s.id).join(',');
+  // New session when the app is loaded or the chosen sets change (or an own set is edited).
+  const setsKey = state.disabled.join(',') + '|' + state.custom.map((s) => s.id + ':' + (s.editedAt ?? 0)).join(',') + '|' + state.hardOn;
   useEffect(() => {
     if (ready) start();
   }, [ready, setsKey, start]);
@@ -85,6 +91,37 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const onAnswerRef = useRef(onAnswer);
   onAnswerRef.current = onAnswer;
 
+  // Card dragged up and held: the word leaves learning for now and goes to "Трудные слова".
+  const onHard = useCallback(() => {
+    const cur = queue[pos];
+    if (!cur) return;
+    setHard(cur, true);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    const q = queue.slice();
+    q.splice(pos, 1);
+    setQueue(q);
+    setSize((n) => Math.max(0, n - 1));
+    setMoved(cur);
+    resetCard();
+  }, [queue, pos, setHard, resetCard]);
+  const onHardRef = useRef(onHard);
+  onHardRef.current = onHard;
+  const undoHard = () => {
+    if (!moved) return;
+    setHard(moved, false);
+    const q = queue.slice();
+    q.splice(pos, 0, moved);
+    setQueue(q);
+    setSize((n) => n + 1);
+    setMoved(null);
+    resetCard();
+  };
+  useEffect(() => {
+    if (!moved) return;
+    const t = setTimeout(() => setMoved(null), 4000);
+    return () => clearTimeout(t);
+  }, [moved]);
+
   const toggleFlip = () => {
     const to = flipped ? 0 : 1;
     setFlipped(!flipped);
@@ -99,7 +136,10 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        Animated.timing(dragY, { toValue: -900, duration: 180, useNativeDriver: true }).start(() => onHardRef.current());
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         const knew = e.key === 'ArrowRight';
         Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 160, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
@@ -110,14 +150,32 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     };
     globalThis.addEventListener?.('keydown', onKey);
     return () => globalThis.removeEventListener?.('keydown', onKey);
-  }, [active, dragX, width]);
+  }, [active, dragX, dragY, width]);
 
   const pastSwipe = useRef(false);
+  const hold = useRef<{ timer?: ReturnType<typeof setTimeout>; armed: boolean }>({ armed: false });
+  const disarm = () => {
+    if (hold.current.timer) clearTimeout(hold.current.timer);
+    hold.current = { armed: false };
+    setArmed(false);
+  };
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
+      onMoveShouldSetPanResponder: (_, g) => (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy)) || (g.dy < -10 && Math.abs(g.dy) > Math.abs(g.dx)),
       onPanResponderMove: (_, g) => {
         dragX.setValue(g.dx);
+        dragY.setValue(Math.min(0, g.dy));
+        // Up and held: arm the move to "Трудные слова".
+        const up = g.dy < -UP && Math.abs(g.dx) < SWIPE;
+        if (up && !hold.current.timer && !hold.current.armed) {
+          hold.current.timer = setTimeout(() => {
+            hold.current = { armed: true };
+            setArmed(true);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          }, HOLD_MS);
+        } else if (!up && (hold.current.timer || hold.current.armed)) {
+          disarm();
+        }
         const past = Math.abs(g.dx) > SWIPE;
         if (past !== pastSwipe.current) {
           pastSwipe.current = past;
@@ -126,14 +184,23 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
       },
       onPanResponderRelease: (_, g) => {
         pastSwipe.current = false;
-        if (Math.abs(g.dx) > SWIPE) {
+        const wasArmed = hold.current.armed;
+        disarm();
+        if (wasArmed) {
+          Animated.timing(dragY, { toValue: -900, duration: 200, useNativeDriver: true }).start(() => onHardRef.current());
+        } else if (Math.abs(g.dx) > SWIPE) {
           const knew = g.dx > 0;
           Animated.timing(dragX, { toValue: (knew ? 1 : -1) * (width + 100), duration: 180, useNativeDriver: true }).start(() => onAnswerRef.current(knew));
         } else {
           Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+          Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
         }
       },
-      onPanResponderTerminate: () => Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start(),
+      onPanResponderTerminate: () => {
+        disarm();
+        Animated.spring(dragX, { toValue: 0, useNativeDriver: true }).start();
+        Animated.spring(dragY, { toValue: 0, useNativeDriver: true }).start();
+      },
     }),
   ).current;
 
@@ -162,6 +229,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   const tilt = dragX.interpolate({ inputRange: [-300, 0, 300], outputRange: ['-12deg', '0deg', '12deg'] });
   const yesOpacity = dragX.interpolate({ inputRange: [0, SWIPE], outputRange: [0, 1], extrapolate: 'clamp' });
   const noOpacity = dragX.interpolate({ inputRange: [-SWIPE, 0], outputRange: [1, 0], extrapolate: 'clamp' });
+  const hardOpacity = dragY.interpolate({ inputRange: [-UP, -20], outputRange: [1, 0], extrapolate: 'clamp' });
 
   let body;
   if (!ready) {
@@ -187,13 +255,20 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
     body = (
       <>
         <View style={styles.stage} {...pan.panHandlers}>
-          <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: dragX }, { rotate: tilt }] }]}>
+          {/* Shows under the card while it is dragged up. */}
+          <Animated.View pointerEvents="none" style={[styles.hardHint, { opacity: hardOpacity, backgroundColor: armed ? c.accent : c.soft }]}>
+            <Ionicons name={armed ? 'bookmark' : 'bookmark-outline'} size={18} color={armed ? c.onAccent : c.accent} />
+            <Text style={{ color: armed ? c.onAccent : c.accent, fontWeight: '700', fontSize: 15 }}>
+              {armed ? 'Отпустите: в трудные слова' : 'Задержите, чтобы отложить'}
+            </Text>
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: dragX }, { translateY: dragY }, { rotate: tilt }] }]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Перевернуть карточку"
               accessibilityHint="Свайп вправо — знаю, влево — не знаю"
-              accessibilityActions={[{ name: 'know', label: 'Знаю' }, { name: 'dontknow', label: 'Не знаю' }]}
-              onAccessibilityAction={(e) => onAnswer(e.nativeEvent.actionName === 'know')}
+              accessibilityActions={[{ name: 'know', label: 'Знаю' }, { name: 'dontknow', label: 'Не знаю' }, { name: 'hard', label: 'В трудные слова' }]}
+              onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'hard' ? onHard() : onAnswer(e.nativeEvent.actionName === 'know'))}
               onPress={toggleFlip}
               style={StyleSheet.absoluteFill}
             >
@@ -216,7 +291,15 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
             ) : null}
           </Animated.View>
         </View>
-        <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
+        {moved ? (
+          <View style={[styles.toast, shadow, { backgroundColor: c.ink }]}>
+            <Ionicons name="bookmark" size={18} color={c.surface} />
+            <Text style={{ color: c.surface, flex: 1, fontSize: 15 }} numberOfLines={1}>«{moved.fr}» в трудных словах</Text>
+            <Pressable onPress={undoHard} accessibilityRole="button" hitSlop={8}>
+              <Text style={{ color: c.accent, fontWeight: '800', fontSize: 15 }}>Отменить</Text>
+            </Pressable>
+          </View>
+        ) : <View style={styles.swipeHint} accessible={false} importantForAccessibility="no-hide-descendants">
           <View style={styles.swipeSide}>
             <View style={[styles.swipeIcon, { backgroundColor: c.surface, borderColor: c.line }]}><Ionicons name="close" size={22} color={c.noFg} /></View>
           </View>
@@ -224,7 +307,7 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
           <View style={[styles.swipeSide, { justifyContent: 'flex-end' }]}>
             <View style={[styles.swipeIcon, { backgroundColor: c.accent, borderColor: c.accent }]}><Ionicons name="checkmark" size={22} color={c.onAccent} /></View>
           </View>
-        </View>
+        </View>}
       </>
     );
   }
@@ -280,6 +363,8 @@ const styles = StyleSheet.create({
   word: { fontSize: 36, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5 },
   say: { fontSize: 20, fontWeight: '600', textAlign: 'center' },
   note: { fontSize: 14, textAlign: 'center', maxWidth: 300, lineHeight: 20 },
+  hardHint: { position: 'absolute', bottom: 8, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 999 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, marginTop: 12 },
   stamp: { position: 'absolute', top: 22, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 12, borderWidth: 2.5, fontSize: 18, fontWeight: '800', overflow: 'hidden' },
   stampYes: { left: 22, transform: [{ rotate: '-8deg' }] },
   stampNo: { right: 22, transform: [{ rotate: '8deg' }] },

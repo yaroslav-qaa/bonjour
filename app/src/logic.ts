@@ -8,6 +8,7 @@ export type CardSet = {
   level: string;
   custom: boolean;
   cards: Card[];
+  editedAt?: number; // own sets: time of the last rename or word change, so the newer copy wins in sync
 };
 export type StudyCard = Card & { set: string };
 /** b: step (0..MAX_STEP), t: time of the last answer (ms). */
@@ -267,6 +268,8 @@ export type Settings = {
   reminders: { on: boolean; times: string[] };
   profile: Profile | null;
   focus: string[];
+  hard?: string[]; // keys of words moved to "Трудные слова" (left out of learning)
+  hardOn?: boolean; // learn the hard words too
 };
 export type SyncData = {
   progress: Progress;
@@ -296,8 +299,29 @@ export function mergeSync(a: SyncData, b: SyncData): SyncData {
   const deleted = [...new Set([...(a.deleted || []), ...(b.deleted || [])])];
   const custom: CardSet[] = [];
   for (const s of [...(a.custom || []), ...(b.custom || [])]) {
-    if (!deleted.includes(s.id) && !custom.some((x) => x.id === s.id)) custom.push(s);
+    if (deleted.includes(s.id)) continue;
+    const i = custom.findIndex((x) => x.id === s.id);
+    if (i < 0) custom.push(s);
+    else if ((s.editedAt || 0) > (custom[i].editedAt || 0)) custom[i] = s; // the later edit wins
   }
   const newer = (b.settingsAt || 0) > (a.settingsAt || 0) ? b : a;
   return { progress, days, custom, deleted, resetAt, settings: newer.settings, settingsAt: newer.settingsAt || 0 };
+}
+
+// ---- Editing own sets ----
+
+/** Clean a word typed or edited by hand; null when the French or the translation is missing. */
+export function cleanCard(c: Card): Card | null {
+  const fr = c.fr.trim().replace(/\s+/g, ' '), ru = c.ru.trim().replace(/\s+/g, ' ');
+  if (!fr || !ru) return null;
+  const say = c.say?.trim(), note = c.note?.trim();
+  return { fr, ru, ...(say ? { say } : {}), ...(note ? { note } : {}) };
+}
+
+/** When a word is edited its progress key changes; carry the progress over so learning isn't lost. */
+export function moveProgress(progress: Progress, from: Card, to: Card, now: number): Progress {
+  const a = keyOf(from), b = keyOf(to);
+  const p = progress[a];
+  if (a === b || !p || progress[b]) return progress;
+  return { ...progress, [b]: { b: p.b, t: Math.max(p.t, now - 1) } };
 }

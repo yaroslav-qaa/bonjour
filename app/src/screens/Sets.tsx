@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ask } from '../dialog';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TOPICS } from '../data/presets';
-import { LEARNED_AT, plural, step, type CardSet, type StudyCard } from '../logic';
+import { LEARNED_AT, step, type CardSet, type StudyCard } from '../logic';
 import { useState } from 'react';
-import { useStore } from '../store';
+import { HARD_SET, useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Bar, Card, Header, IconTile, Row, SectionTitle, Toggle, type IconName } from '../ui';
 import type { Review } from './Study';
+import { SetEditor } from './SetEditor';
 
 const MINE = 'Мои наборы';
 const TOPIC_ICONS: Record<string, IconName> = {
@@ -29,27 +30,29 @@ const TOPIC_ICONS: Record<string, IconName> = {
 };
 
 export function SetsScreen({ onImport, onReview }: { onImport: () => void; onReview: (r: Review) => void }) {
-  const { state, sets, allCards, setEnabled, deleteSet, resetProgress, resetTips } = useStore();
+  const { state, sets, allCards, setEnabled, setHard, setHardOn, resetProgress, resetTips } = useStore();
   const c = useColors();
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [hardOpen, setHardOpen] = useState(false);
   const off = new Set(state.disabled);
+  const isOn = (s: CardSet) => (s.id === HARD_SET ? state.hardOn : !off.has(s.id));
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
 
   const learnedCards: StudyCard[] = allCards.filter(learned);
 
-  const custom = sets.filter((s) => s.custom);
+  const custom = sets.filter((s) => s.custom || s.id === HARD_SET);
   const groups = [
     ...(custom.length ? [{ topic: MINE, sets: custom }] : []),
     ...TOPICS.map((t) => ({ topic: t, sets: sets.filter((s) => !s.custom && s.topic === t) })).filter((g) => g.sets.length),
   ];
 
-  const confirmDelete = (s: CardSet) =>
-    ask('Удалить набор?', `«${s.title}» и ${plural(s.cards.length, 'слово', 'слова', 'слов')} в нём.`, 'Удалить', () => deleteSet(s.id));
   const confirmReset = () =>
     ask('Сбросить прогресс?', 'Все слова снова станут новыми. История дней и серия сохранятся.', 'Сбросить', resetProgress);
 
   const row = (s: CardSet, i: number) => {
-    const on = !off.has(s.id);
+    const hard = s.id === HARD_SET;
+    const on = hard ? state.hardOn : !off.has(s.id);
     const k = s.cards.filter(learned).length;
     return (
       <Row
@@ -59,9 +62,9 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         sub={[s.level, `${k} / ${s.cards.length}`].filter(Boolean).join(' · ')}
         right={
           <View style={styles.rowRight}>
-            {s.custom ? (
-              <Pressable accessibilityLabel="Удалить набор" onPress={() => confirmDelete(s)} hitSlop={8} style={styles.icon}>
-                <Ionicons name="trash-outline" size={20} color={c.muted} />
+            {s.custom || hard ? (
+              <Pressable accessibilityLabel={'Изменить набор ' + s.title} onPress={() => (hard ? setHardOpen(true) : setEditing(s.id))} hitSlop={8} style={styles.icon}>
+                <Ionicons name="create-outline" size={20} color={c.accent} />
               </Pressable>
             ) : null}
             {k ? (
@@ -70,17 +73,44 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
                 <Ionicons name="refresh" size={20} color={c.accent} />
               </Pressable>
             ) : null}
-            <Toggle value={on} onChange={(v) => setEnabled([s.id], v)} label={s.title} />
+            <Toggle value={on} onChange={(v) => (hard ? setHardOn(v) : setEnabled([s.id], v))} label={s.title} />
           </View>
         }
       />
     );
   };
 
+  if (editing) return <SetEditor id={editing} onClose={() => setEditing(null)} />;
+
+  // "Трудные слова": the words moved there from the cards; each can go back to its own set.
+  const hardSet = sets.find((s) => s.id === HARD_SET);
+  if (hardOpen) {
+    const words = hardSet?.cards ?? [];
+    return (
+      <ScrollView contentContainerStyle={styles.wrap}>
+        <BackLink label="Мои наборы" onPress={() => setHardOpen(false)} />
+        <Header title="Трудные слова" subtitle={String(words.length)}
+          right={<Toggle value={state.hardOn} onChange={setHardOn} label="Учить трудные слова" />} />
+        <Text style={{ color: c.muted, fontSize: 15, marginTop: 6 }}>{state.hardOn ? 'Учатся вместе с остальными' : 'Пока не учатся'}</Text>
+        <Card style={[styles.list, { marginTop: 14 }]}>
+          {words.length ? words.map((w, i) => (
+            <Row key={w.fr + '|' + w.ru} first={i === 0} title={w.fr} sub={w.ru}
+              right={
+                <Pressable accessibilityLabel={'Вернуть ' + w.fr} onPress={() => setHard(w, false)} hitSlop={8} style={[styles.back, { backgroundColor: c.soft }]}>
+                  <Ionicons name="arrow-undo-outline" size={16} color={c.accent} />
+                  <Text style={{ color: c.accent, fontWeight: '700', fontSize: 14 }}>Вернуть</Text>
+                </Pressable>
+              } />
+          )) : <Text style={{ color: c.muted, padding: 16, textAlign: 'center' }}>Пусто. Потяните карточку вверх и задержите, чтобы отложить слово.</Text>}
+        </Card>
+      </ScrollView>
+    );
+  }
+
   // One topic: its sets with switches.
   const group = groups.find((g) => g.topic === open);
   if (group) {
-    const onCount = group.sets.filter((s) => !off.has(s.id)).length;
+    const onCount = group.sets.filter(isOn).length;
     const allOn = onCount === group.sets.length;
     return (
       <ScrollView contentContainerStyle={styles.wrap}>
@@ -88,7 +118,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         <Header
           title={group.topic}
           subtitle={`${onCount} / ${group.sets.length}`}
-          right={<Toggle value={allOn} onChange={(v) => setEnabled(group.sets.map((s) => s.id), v)} label={'Вся тема ' + group.topic} />}
+          right={<Toggle value={allOn} onChange={(v) => { setEnabled(group.sets.map((s) => s.id), v); if (group.sets.some((s) => s.id === HARD_SET)) setHardOn(v); }} label={'Вся тема ' + group.topic} />}
         />
         <Card style={[styles.list, { marginTop: 10 }]}>{group.sets.map(row)}</Card>
       </ScrollView>
@@ -112,7 +142,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
 
       <View style={styles.grid}>
         {groups.map((g) => {
-          const onSets = g.sets.filter((s) => !off.has(s.id));
+          const onSets = g.sets.filter(isOn);
           const words = g.sets.reduce((n, s) => n + s.cards.length, 0);
           const done = g.sets.reduce((n, s) => n + s.cards.filter(learned).length, 0);
           const isOff = onSets.length === 0;
@@ -171,4 +201,5 @@ const styles = StyleSheet.create({
   list: { paddingVertical: 2 },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { padding: 4 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
 });

@@ -16,6 +16,7 @@ export const TIPS: Record<string, Tip> = {
     points: [
       { icon: 'sync-outline', text: 'Нажмите, чтобы перевернуть' },
       { icon: 'checkmark-done-outline', text: 'Три раза «знаю», и слово выучено' },
+      { icon: 'bookmark-outline', text: 'Вверх и задержать: отложить в трудные слова' },
     ],
     button: 'Начать',
   },

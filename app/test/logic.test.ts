@@ -146,3 +146,17 @@ test('sync merge: newer answers, larger day counts, deletions and newer settings
   const reset = mergeSync({ ...phone, resetAt: 9 }, cloud);
   assert.deepEqual(Object.keys(reset.progress), ['a|1']);
 });
+
+test('own sets: the later edit wins in sync, and edited words keep their progress', async () => {
+  const { mergeSync, moveProgress, cleanCard } = await import('../src/logic.ts');
+  const base = { progress: {}, days: {}, deleted: [], resetAt: 0, settings: {} as never, settingsAt: 0 };
+  const old = { id: 'c1', title: 'Фото', topic: 'Мои наборы', level: '', custom: true, cards: [{ fr: 'Le chat', ru: 'Кот' }] };
+  const renamed = { ...old, title: 'Животные', editedAt: 5 };
+  assert.equal(mergeSync({ ...base, custom: [old] }, { ...base, custom: [renamed] }).custom[0].title, 'Животные');
+  assert.equal(mergeSync({ ...base, custom: [renamed] }, { ...base, custom: [old] }).custom[0].title, 'Животные');
+  const p = moveProgress({ 'Le chat|Кот': { b: 3, t: 10 } }, { fr: 'Le chat', ru: 'Кот' }, { fr: 'Le chat', ru: 'Кошка' }, 100);
+  assert.deepEqual(p['Le chat|Кошка'], { b: 3, t: 99 });
+  assert.equal(cleanCard({ fr: '  La  pomme ', ru: 'Яблоко', say: ' ', note: '' })?.fr, 'La pomme');
+  assert.deepEqual(cleanCard({ fr: 'La pomme', ru: 'Яблоко', say: ' ', note: '' }), { fr: 'La pomme', ru: 'Яблоко' });
+  assert.equal(cleanCard({ fr: 'La pomme', ru: ' ' }), null);
+});
