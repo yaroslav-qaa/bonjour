@@ -4,9 +4,11 @@ import { audioKey, speakable } from '../src/say.ts';
 import { spokenTexts } from '../src/tests.ts';
 import { GRAMMAR } from '../src/data/grammar.ts';
 import { grammarSpoken } from '../src/grammar.ts';
+import { bookTexts } from '../src/book.ts';
 
 const seen = new Map<string, string>();
-const texts = [...spokenTexts(), ...grammarSpoken(GRAMMAR)]; // lesson tests and grammar pages; the student's own words get audio from the import service
+// Lesson tests, grammar pages and textbook pages; the student's own words get audio from the import service.
+const texts = [...spokenTexts(), ...grammarSpoken(GRAMMAR), ...bookTexts()];
 for (const fr of texts) {
   const key = audioKey(fr);
   const text = speakable(fr);

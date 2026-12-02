@@ -71,3 +71,8 @@ export function pageTexts(b: BookLesson): string[] {
     ...b.exercises.flatMap((x) => (x.kind === 'order' ? x.items.map((i) => i.fr) : [])),
   ];
 }
+
+/** Every French line the textbook pages read aloud, for the recordings. */
+export function bookTexts(): string[] {
+  return BOOK.flatMap(pageTexts);
+}
