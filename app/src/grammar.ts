@@ -9,6 +9,7 @@ export type Block =
   | { k: 'tip'; text: string }
   | { k: 'ex'; items: [fr: string, ru: string][] }
   | { k: 'table'; head?: string[]; rows: string[][] }
+  | { k: 'list'; items: [main: string, note: string][]; cols?: boolean }
   | { k: 'formula'; parts: string[] }
   | { k: 'timeline'; marks: { label: string; at: number; on?: boolean }[] };
 
@@ -32,6 +33,10 @@ export const rule = (text: string): Block => ({ k: 'rule', text });
 export const tip = (text: string): Block => ({ k: 'tip', text });
 export const ex = (...items: [string, string][]): Block => ({ k: 'ex', items });
 export const table = (head: string[] | undefined, ...rows: string[][]): Block => ({ k: 'table', head, rows });
+/** Plain lines "main — note" for things that are not real tables. */
+export const list = (...items: [string, string][]): Block => ({ k: 'list', items });
+/** The same in two columns, for short pairs such as numbers. */
+export const list2 = (...items: [string, string][]): Block => ({ k: 'list', items, cols: true });
 export const formula = (...parts: string[]): Block => ({ k: 'formula', parts });
 /** Points on a past → future line; `at` runs from 0 (far past) to 1 (far future), now is 0.5. */
 export const timeline = (...marks: { label: string; at: number; on?: boolean }[]): Block => ({ k: 'timeline', marks });
@@ -56,4 +61,26 @@ export function saveGrammarScore(scores: GrammarScores, id: string, right: numbe
   const old = scores[id];
   if (old && old.best >= right) return scores;
   return { ...scores, [id]: { best: right, total } };
+}
+
+/** What the voice reads for an example line: "le 1er mai (le premier mai)" -> "le premier mai", "grand → grande" -> "grand, grande", "21 vingt et un" -> "vingt et un". */
+export function grammarSpeech(fr: string): string {
+  const inner = fr.match(/\(([^)]{4,})\)/);
+  if (inner && /[a-zà-ÿ]/i.test(inner[1]) && !/[а-яё]/i.test(inner[1])) return inner[1].trim();
+  return fr.replace(/\s*→\s*/g, ', ').replace(/^\d[\d\s]*\s+(?=[a-zà-ÿ])/i, '').trim();
+}
+
+/** A quiz line with the right answer filled in, when the line is a French sentence; null otherwise. */
+export function quizSentence(q: Question): string | null {
+  const sentence = q.q.replace(/\s*\(.*?\)/g, '');
+  if (!sentence.includes('…') || /[а-яё]/i.test(sentence + q.a)) return null;
+  return grammarSpeech(sentence.replace('…', q.a).replace(/\s+([.,!?])/g, '$1').replace(/'\s+/g, "'"));
+}
+
+/** Every French text the grammar pages can play, for the recorded audio (scripts/audio-list.ts). */
+export function grammarSpoken(sections: GrammarSection[]): string[] {
+  return sections.flatMap((s) => s.topics.flatMap((t) => [
+    ...t.blocks.flatMap((b) => (b.k === 'ex' ? b.items.map(([fr]) => grammarSpeech(fr)) : [])),
+    ...t.quiz.map(quizSentence).filter((x): x is string => !!x),
+  ]));
 }

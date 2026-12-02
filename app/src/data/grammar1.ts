@@ -1,5 +1,5 @@
 // Grammar topics, part 1: articles, nouns, adjectives, pronouns.
-import { ex, formula, h, p, rule, table, tip, type GrammarSection } from '../grammar.ts';
+import { ex, list, formula, h, p, rule, table, tip, type GrammarSection } from '../grammar.ts';
 
 export const ARTICLES: GrammarSection = {
   title: 'Артикли',
@@ -96,11 +96,11 @@ export const NOUNS: GrammarSection = {
       blocks: [
         p('У французских существительных два рода, мужской и женский, и два числа. Среднего рода нет. Род часто не совпадает с русским, поэтому слово лучше учить сразу с артиклем.'),
         h('Род по окончанию'),
-        table(['обычно м. р.', 'обычно ж. р.'], ['-age: le voyage', '-tion: la nation'], ['-ment: le moment', '-té: la liberté'], ['-eau: le bateau', '-ette: la baguette'], ['-isme: le tourisme', '-ure: la voiture']),
+        list(['-age: le voyage', 'мужской род'], ['-ment: le moment', 'мужской род'], ['-eau: le bateau', 'мужской род'], ['-isme: le tourisme', 'мужской род'], ['-tion: la nation', 'женский род'], ['-té: la liberté', 'женский род'], ['-ette: la baguette', 'женский род'], ['-ure: la voiture', 'женский род']),
         tip('Есть исключения: la plage, la page, l\'eau (ж. р.).'),
         h('Множественное число'),
         rule('Обычно добавляется -s, которое не читается. На слух число слышно по артиклю: le livre, les livres.'),
-        table(['ед. ч.', 'мн. ч.', 'правило'], ['le bateau', 'les bateaux', '-eau → -eaux'], ['le journal', 'les journaux', '-al → -aux'], ['le jeu', 'les jeux', '-eu → -eux'], ['le nez', 'les nez', '-s, -x, -z не меняются']),
+        list(['le bateau → les bateaux', '-eau → -eaux'], ['le journal → les journaux', '-al → -aux'], ['le jeu → les jeux', '-eu → -eux'], ['le nez → les nez', '-s, -x, -z не меняются']),
         ex(['un œil, des yeux', 'глаз, глаза']),
       ],
       quiz: [
@@ -142,15 +142,9 @@ export const ADJECTIVES: GrammarSection = {
         ex(['grand → grande', 'большой → большая'], ['petit → petite', 'маленький → маленькая']),
         p('Если слово уже кончается на -e, оно не меняется: rouge, facile, jeune.'),
         h('Особые окончания'),
-        table(['м. р.', 'ж. р.', 'пример'],
-          ['-er', '-ère', 'cher → chère'],
-          ['-f', '-ve', 'neuf → neuve'],
-          ['-x', '-se', 'heureux → heureuse'],
-          ['-el, -en, -on', '-elle, -enne, -onne', 'bon → bonne'],
-          ['-eur', '-euse', 'menteur → menteuse'],
-          ['-teur', '-trice', 'créateur → créatrice']),
+        list(['-er → -ère', 'cher → chère'], ['-f → -ve', 'neuf → neuve'], ['-x → -se', 'heureux → heureuse'], ['-el, -en, -on → -elle, -enne, -onne', 'bon → bonne'], ['-eur → -euse', 'menteur → menteuse'], ['-teur → -trice', 'créateur → créatrice']),
         h('Запомнить'),
-        table(['м. р.', 'ж. р.'], ['beau', 'belle'], ['nouveau', 'nouvelle'], ['vieux', 'vieille'], ['blanc', 'blanche'], ['long', 'longue'], ['gentil', 'gentille']),
+        list(['beau → belle', ''], ['nouveau → nouvelle', ''], ['vieux → vieille', ''], ['blanc → blanche', ''], ['long → longue', ''], ['gentil → gentille', '']),
       ],
       quiz: [
         { q: 'Женский род от «heureux»', a: 'heureuse', o: ['heureuxe', 'heureusse'] },
@@ -163,7 +157,7 @@ export const ADJECTIVES: GrammarSection = {
       id: 'comparison', title: 'Степени сравнения', fr: 'Les degrés de comparaison', icon: 'stats-chart', word: 'plus · moins',
       blocks: [
         h('Сравнительная степень'),
-        table(['', 'формула'], ['больше', 'plus … que'], ['так же', 'aussi … que'], ['меньше', 'moins … que']),
+        list(['plus … que', 'больше'], ['aussi … que', 'так же'], ['moins … que', 'меньше']),
         ex(['Paul est plus grand que Marc.', 'Поль выше Марка.'], ['Elle est aussi gentille que sa mère.', 'Она такая же добрая, как мама.'], ['Ce film est moins intéressant.', 'Этот фильм менее интересный.']),
         h('Превосходная степень'),
         formula('le / la / les', 'plus', 'прилагательное'),

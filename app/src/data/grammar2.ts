@@ -1,5 +1,5 @@
 // Grammar topics, part 2: verbs, conjugation, tenses.
-import { ex, formula, h, p, rule, table, timeline, tip, type GrammarSection } from '../grammar.ts';
+import { ex, list, formula, h, p, rule, table, timeline, tip, type GrammarSection } from '../grammar.ts';
 
 const PERSONS = ['je', 'tu', 'il / elle', 'nous', 'vous', 'ils / elles'];
 /** A two-column conjugation table: person and form. */
@@ -13,10 +13,7 @@ export const VERBS: GrammarSection = {
       id: 'verbs', title: 'Французские глаголы', fr: 'Les verbes', icon: 'flash', word: 'parler',
       blocks: [
         p('Глаголы делятся на три группы. От группы зависит, как глагол спрягается.'),
-        table(['группа', 'инфинитив', 'пример'],
-          ['1', '-er', 'parler, aimer'],
-          ['2', '-ir (nous -issons)', 'finir, choisir'],
-          ['3', 'остальные', 'faire, prendre, voir']),
+        list(['1 группа: -er', 'parler, aimer'], ['2 группа: -ir (nous -issons)', 'finir, choisir'], ['3 группа: остальные', 'faire, prendre, voir']),
         rule('Первая группа самая большая и самая правильная. Исключение: aller, он из третьей.'),
         h('Два главных глагола'),
         p('être и avoir нужны везде: и сами по себе, и для сложных времён.'),
@@ -56,7 +53,7 @@ export const VERBS: GrammarSection = {
       id: 'voir', title: 'Глагол voir', fr: 'Voir — видеть', icon: 'eye', word: 'je vois',
       blocks: [
         conj(['vois', 'vois', 'voit', 'voyons', 'voyez', 'voient']),
-        table(['время', 'форма'], ['passé composé', 'j\'ai vu'], ['imparfait', 'je voyais'], ['futur simple', 'je verrai']),
+        list(['j\'ai vu', 'passé composé'], ['je voyais', 'imparfait'], ['je verrai', 'futur simple']),
         ex(['Je vois la mer.', 'Я вижу море.'], ['On se voit demain ?', 'Увидимся завтра?'], ['Nous verrons.', 'Посмотрим.']),
       ],
       quiz: [
@@ -69,7 +66,7 @@ export const VERBS: GrammarSection = {
       id: 'vouloir', title: 'Глагол vouloir', fr: 'Vouloir — хотеть', icon: 'heart', word: 'je veux',
       blocks: [
         conj(['veux', 'veux', 'veut', 'voulons', 'voulez', 'veulent']),
-        table(['время', 'форма'], ['passé composé', 'j\'ai voulu'], ['futur simple', 'je voudrai'], ['вежливо', 'je voudrais']),
+        list(['j\'ai voulu', 'passé composé'], ['je voudrai', 'futur simple'], ['je voudrais', 'вежливо']),
         rule('Je voudrais звучит вежливее, чем je veux. Так просят в магазине и кафе.'),
         ex(['Je voudrais un café.', 'Я бы хотел кофе.'], ['Tu veux venir ?', 'Хочешь прийти?'], ['Ils veulent partir.', 'Они хотят уехать.']),
       ],
@@ -83,7 +80,7 @@ export const VERBS: GrammarSection = {
       id: 'savoir', title: 'Глагол savoir', fr: 'Savoir — знать, уметь', icon: 'bulb', word: 'je sais',
       blocks: [
         conj(['sais', 'sais', 'sait', 'savons', 'savez', 'savent']),
-        table(['время', 'форма'], ['passé composé', 'j\'ai su'], ['futur simple', 'je saurai']),
+        list(['j\'ai su', 'passé composé'], ['je saurai', 'futur simple']),
         rule('savoir + инфинитив значит «уметь»: Je sais nager. Знакомство с человеком или местом передаёт connaître.'),
         ex(['Je ne sais pas.', 'Я не знаю.'], ['Tu sais conduire ?', 'Ты умеешь водить?'], ['Je connais Paris.', 'Я знаю Париж.']),
       ],
@@ -98,7 +95,7 @@ export const VERBS: GrammarSection = {
       blocks: [
         p('В единственном числе согласная основы исчезает: dor-s. Так же спрягаются partir, sortir, sentir, servir.'),
         conj(['dors', 'dors', 'dort', 'dormons', 'dormez', 'dorment']),
-        table(['время', 'форма'], ['passé composé', 'j\'ai dormi'], ['futur simple', 'je dormirai']),
+        list(['j\'ai dormi', 'passé composé'], ['je dormirai', 'futur simple']),
         ex(['Le bébé dort.', 'Малыш спит.'], ['Tu as bien dormi ?', 'Ты хорошо спал?'], ['Je pars demain.', 'Я уезжаю завтра.']),
       ],
       quiz: [
@@ -126,9 +123,9 @@ export const VERBS: GrammarSection = {
       id: 'past-participle', title: 'Причастие прошедшего времени', fr: 'Le participe passé', icon: 'checkmark-done', word: 'parlé · fini',
       blocks: [
         p('Нужно для сложных времён и пассивного залога.'),
-        table(['группа', 'окончание', 'пример'], ['1', '-é', 'parler → parlé'], ['2', '-i', 'finir → fini'], ['3', 'разные', 'voir → vu']),
+        list(['parler → parlé', '1 группа, -é'], ['finir → fini', '2 группа, -i'], ['voir → vu', '3 группа, разные']),
         h('Частые неправильные'),
-        table(['инфинитив', 'причастие'], ['être', 'été'], ['avoir', 'eu'], ['faire', 'fait'], ['prendre', 'pris'], ['mettre', 'mis'], ['dire', 'dit'], ['écrire', 'écrit'], ['venir', 'venu'], ['pouvoir', 'pu'], ['ouvrir', 'ouvert']),
+        list(['être → été', ''], ['avoir → eu', ''], ['faire → fait', ''], ['prendre → pris', ''], ['mettre → mis', ''], ['dire → dit', ''], ['écrire → écrit', ''], ['venir → venu', ''], ['pouvoir → pu', ''], ['ouvrir → ouvert', '']),
         h('Согласование'),
         rule('С être причастие согласуется с подлежащим: elle est partie, ils sont venus. С avoir обычно не согласуется.'),
       ],
@@ -145,7 +142,7 @@ export const VERBS: GrammarSection = {
         formula('être', 'participe passé', 'par …'),
         ex(['Le chat mange la souris.', 'Кошка ест мышь.'], ['La souris est mangée par le chat.', 'Мышь съедена кошкой.']),
         rule('Время показывает глагол être, причастие согласуется с подлежащим.'),
-        table(['время', 'пример'], ['présent', 'la lettre est écrite'], ['passé composé', 'la lettre a été écrite'], ['futur simple', 'la lettre sera écrite']),
+        list(['la lettre est écrite', 'présent'], ['la lettre a été écrite', 'passé composé'], ['la lettre sera écrite', 'futur simple']),
         tip('С чувствами вместо par часто ставят de: Il est aimé de tous.'),
       ],
       quiz: [
@@ -180,14 +177,9 @@ export const TENSES: GrammarSection = {
     {
       id: 'past-tenses', title: 'Прошедшие времена', fr: 'Les temps du passé', icon: 'arrow-undo', word: 'hier',
       blocks: [
-        timeline({ label: 'plus-que-parfait', at: 0.08 }, { label: 'imparfait', at: 0.2 }, { label: 'passé composé', at: 0.32, on: true }, { label: 'passé récent', at: 0.43 }),
+
         p('В разговоре чаще всего нужны три времени. Остальные встречаются в книгах.'),
-        table(['время', 'зачем', 'пример'],
-          ['passé composé', 'законченное действие', 'j\'ai mangé'],
-          ['imparfait', 'фон, привычка, описание', 'je mangeais'],
-          ['plus-que-parfait', 'раньше другого прошлого', 'j\'avais mangé'],
-          ['passé récent', 'только что', 'je viens de manger'],
-          ['passé simple', 'литература', 'il mangea']),
+        list(['passé composé: j\'ai mangé', 'законченное действие'], ['imparfait: je mangeais', 'фон, привычка, описание'], ['plus-que-parfait: j\'avais mangé', 'раньше другого прошлого'], ['passé récent: je viens de manger', 'только что'], ['passé simple: il mangea', 'литература']),
         rule('Passé composé отвечает «что случилось?», imparfait — «как было?».'),
         ex(['Il pleuvait quand je suis sorti.', 'Шёл дождь, когда я вышел.']),
       ],
@@ -236,11 +228,8 @@ export const TENSES: GrammarSection = {
     {
       id: 'future-tenses', title: 'Будущие времена', fr: 'Les temps du futur', icon: 'arrow-redo', word: 'demain',
       blocks: [
-        timeline({ label: 'futur proche', at: 0.6 }, { label: 'futur simple', at: 0.8, on: true }, { label: 'futur antérieur', at: 0.7 }),
-        table(['время', 'зачем', 'пример'],
-          ['futur proche', 'скоро, уже решено', 'je vais partir'],
-          ['futur simple', 'будущее вообще, обещания', 'je partirai'],
-          ['futur antérieur', 'раньше другого будущего', 'je serai parti']),
+
+        list(['futur proche: je vais partir', 'скоро, уже решено'], ['futur simple: je partirai', 'будущее вообще, обещания'], ['futur antérieur: je serai parti', 'раньше другого будущего']),
         rule('В разговоре чаще звучит futur proche, в письме и в планах на далёкое будущее — futur simple.'),
         ex(['Ce soir, je vais regarder un film.', 'Вечером я буду смотреть фильм.'], ['Un jour, je visiterai le Japon.', 'Однажды я поеду в Японию.']),
       ],
@@ -274,7 +263,7 @@ export const TENSES: GrammarSection = {
         conj(['parlerai', 'parleras', 'parlera', 'parlerons', 'parlerez', 'parleront'], 'parler'),
         ex(['prendre → je prendrai', 'я возьму']),
         h('Особая основа'),
-        table(['инфинитив', 'основа'], ['être', 'ser-'], ['avoir', 'aur-'], ['aller', 'ir-'], ['faire', 'fer-'], ['venir', 'viendr-'], ['pouvoir', 'pourr-'], ['voir', 'verr-'], ['vouloir', 'voudr-']),
+        list(['être → ser-', ''], ['avoir → aur-', ''], ['aller → ir-', ''], ['faire → fer-', ''], ['venir → viendr-', ''], ['pouvoir → pourr-', ''], ['voir → verr-', ''], ['vouloir → voudr-', '']),
         tip('После quand о будущем тоже futur: Quand je serai grand…'),
       ],
       quiz: [
@@ -286,7 +275,7 @@ export const TENSES: GrammarSection = {
     {
       id: 'futur-anterieur', title: 'Futur antérieur', fr: 'Le futur antérieur', icon: 'flag', word: 'j\'aurai fini',
       blocks: [
-        timeline({ label: 'futur antérieur', at: 0.68, on: true }, { label: 'futur simple', at: 0.85 }),
+
         p('Действие закончится раньше другого действия в будущем.'),
         formula('avoir / être (futur simple)', 'participe passé'),
         conj(['aurai fini', 'auras fini', 'aura fini', 'aurons fini', 'aurez fini', 'auront fini'], 'finir'),

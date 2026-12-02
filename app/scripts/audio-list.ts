@@ -2,9 +2,11 @@
 // Run: node scripts/audio-list.ts > /tmp/audio-list.json
 import { audioKey, speakable } from '../src/say.ts';
 import { spokenTexts } from '../src/tests.ts';
+import { GRAMMAR } from '../src/data/grammar.ts';
+import { grammarSpoken } from '../src/grammar.ts';
 
 const seen = new Map<string, string>();
-const texts = spokenTexts(); // lesson tests; the student's own words get audio from the import service
+const texts = [...spokenTexts(), ...grammarSpoken(GRAMMAR)]; // lesson tests and grammar pages; the student's own words get audio from the import service
 for (const fr of texts) {
   const key = audioKey(fr);
   const text = speakable(fr);

@@ -1,5 +1,5 @@
 // Grammar topics, part 3: adverbs, prepositions, numbers.
-import { ex, formula, h, p, rule, table, tip, type GrammarSection } from '../grammar.ts';
+import { ex, list, list2, formula, h, p, rule, table, tip, type GrammarSection } from '../grammar.ts';
 
 export const ADVERBS: GrammarSection = {
   title: 'Наречия',
@@ -9,7 +9,7 @@ export const ADVERBS: GrammarSection = {
       id: 'adverbs', title: 'Наречия', fr: 'Les adverbes', icon: 'speedometer', word: 'vite · bien',
       blocks: [
         p('Наречие уточняет глагол, прилагательное или другое наречие: как, когда, где, сколько. Оно не изменяется.'),
-        table(['вопрос', 'примеры'], ['как?', 'bien, mal, vite'], ['когда?', 'aujourd\'hui, demain, souvent'], ['где?', 'ici, là, partout'], ['сколько?', 'beaucoup, peu, trop']),
+        list(['bien, mal, vite', 'как?'], ['aujourd\'hui, demain, souvent', 'когда?'], ['ici, là, partout', 'где?'], ['beaucoup, peu, trop', 'сколько?']),
         h('Наречия на -ment'),
         formula('прилагательное ж. р.', '-ment'),
         ex(['lente → lentement', 'медленно'], ['heureuse → heureusement', 'к счастью']),
@@ -37,13 +37,13 @@ export const PREPOSITIONS: GrammarSection = {
       blocks: [
         p('Предлоги связывают слова и показывают место, время, направление.'),
         h('Место'),
-        table(['предлог', 'значение'], ['dans', 'в, внутри'], ['sur', 'на'], ['sous', 'под'], ['devant', 'перед'], ['derrière', 'за, позади'], ['entre', 'между'], ['chez', 'у кого-то, к кому-то']),
+        list(['dans', 'в, внутри'], ['sur', 'на'], ['sous', 'под'], ['devant', 'перед'], ['derrière', 'за, позади'], ['entre', 'между'], ['chez', 'у кого-то, к кому-то']),
         ex(['Le chat est sous la table.', 'Кот под столом.'], ['Je vais chez le médecin.', 'Я иду к врачу.']),
         h('Города и страны'),
         rule('Города: à. Страны женского рода и на гласную: en. Мужского рода: au. Во множественном числе: aux.'),
         ex(['à Paris', 'в Париже'], ['en France', 'во Франции'], ['au Canada', 'в Канаде'], ['aux États-Unis', 'в США']),
         h('Время'),
-        table(['предлог', 'пример'], ['à', 'à 8 heures'], ['en', 'en mai, en 2026, en été'], ['pendant', 'pendant les vacances'], ['depuis', 'depuis deux ans'], ['dans', 'dans une heure']),
+        list(['à 8 heures', ''], ['en mai, en 2026, en été', ''], ['pendant les vacances', ''], ['depuis deux ans', ''], ['dans une heure', '']),
         tip('Весной: au printemps, а остальные времена года с en.'),
       ],
       quiz: [
@@ -57,12 +57,7 @@ export const PREPOSITIONS: GrammarSection = {
       id: 'de', title: 'Предлог de', fr: 'La préposition de', icon: 'link', word: 'de',
       blocks: [
         p('Самый частый предлог. По-русски часто передаётся падежом.'),
-        table(['значение', 'пример'],
-          ['откуда', 'Je viens de Lyon.'],
-          ['чей', 'le livre de Pierre'],
-          ['из чего, какой', 'une tasse de thé, un cours de français'],
-          ['количество', 'beaucoup de gens'],
-          ['после глаголов', 'Il a décidé de partir.']),
+        list(['Je viens de Lyon.', 'откуда'], ['le livre de Pierre', 'чей'], ['une tasse de thé, un cours de français', 'из чего, какой'], ['beaucoup de gens', 'количество'], ['Il a décidé de partir.', 'после глаголов']),
         rule('Перед гласной de сокращается до d\'. С артиклями le и les сливается: du, des.'),
         ex(['Je parle du film.', 'Я говорю о фильме.'], ['Il sort d\'ici.', 'Он выходит отсюда.'], ['J\'ai besoin de toi.', 'Ты мне нужен.']),
       ],
@@ -77,7 +72,7 @@ export const PREPOSITIONS: GrammarSection = {
       blocks: [
         p('en бывает предлогом и местоимением.'),
         h('Предлог'),
-        table(['значение', 'пример'], ['страна ж. р.', 'en France'], ['месяц, год, сезон', 'en juillet, en 2025, en hiver'], ['транспорт', 'en voiture, en train'], ['материал', 'une table en bois'], ['язык', 'en français'], ['за сколько', 'en deux heures']),
+        list(['en France', 'страна ж. р.'], ['en juillet, en 2025, en hiver', 'месяц, год, сезон'], ['en voiture, en train', 'транспорт'], ['une table en bois', 'материал'], ['en français', 'язык'], ['en deux heures', 'за сколько']),
         tip('Пешком и на велосипеде: à pied, à vélo.'),
         h('Местоимение'),
         rule('Заменяет de + существительное или слово с количеством. Стоит перед глаголом.'),
@@ -102,19 +97,14 @@ export const NUMBERS: GrammarSection = {
     {
       id: 'numbers', title: 'Числа', fr: 'Les nombres', icon: 'calculator', word: '1 · 20 · 100',
       blocks: [
-        table(['', '', '', ''],
-          ['1 un', '2 deux', '3 trois', '4 quatre'],
-          ['5 cinq', '6 six', '7 sept', '8 huit'],
-          ['9 neuf', '10 dix', '11 onze', '12 douze'],
-          ['13 treize', '14 quatorze', '15 quinze', '16 seize'],
-          ['17 dix-sept', '18 dix-huit', '19 dix-neuf', '20 vingt']),
+        list2(['1', 'un'], ['2', 'deux'], ['3', 'trois'], ['4', 'quatre'], ['5', 'cinq'], ['6', 'six'], ['7', 'sept'], ['8', 'huit'], ['9', 'neuf'], ['10', 'dix'], ['11', 'onze'], ['12', 'douze'], ['13', 'treize'], ['14', 'quatorze'], ['15', 'quinze'], ['16', 'seize'], ['17', 'dix-sept'], ['18', 'dix-huit'], ['19', 'dix-neuf'], ['20', 'vingt']),
         h('Десятки'),
-        table(['', ''], ['30 trente', '40 quarante'], ['50 cinquante', '60 soixante'], ['70 soixante-dix', '80 quatre-vingts'], ['90 quatre-vingt-dix', '100 cent']),
+        list2(['30', 'trente'], ['40', 'quarante'], ['50', 'cinquante'], ['60', 'soixante'], ['70', 'soixante-dix'], ['80', 'quatre-vingts'], ['90', 'quatre-vingt-dix'], ['100', 'cent']),
         rule('После 60 счёт идёт двадцатками: 70 = 60 + 10, 80 = 4 × 20, 90 = 4 × 20 + 10.'),
         ex(['21 vingt et un', ''], ['71 soixante et onze', ''], ['85 quatre-vingt-cinq', ''], ['99 quatre-vingt-dix-neuf', '']),
         tip('et ставится только с 1 и 11 (21, 31 … 71), но не в 81 и 91.'),
         h('Большие'),
-        table(['', ''], ['1 000', 'mille'], ['2 000', 'deux mille'], ['1 000 000', 'un million']),
+        list(['1 000', 'mille'], ['2 000', 'deux mille'], ['1 000 000', 'un million']),
       ],
       quiz: [
         { q: '75', a: 'soixante-quinze', o: ['septante-cinq', 'soixante-cinq'] },

@@ -33,3 +33,11 @@ test('grammar score keeps the best result', () => {
   assert.equal(learned(s.a), true);
   assert.equal(saveGrammarScore(s, 'a', 1, 3), s);
 });
+
+test('every French line on the grammar pages has a recording', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { audioKey } = await import('../src/say.ts');
+  const { grammarSpoken } = await import('../src/grammar.ts');
+  const have = new Set<string>(JSON.parse(readFileSync(new URL('../src/data/audio.json', import.meta.url), 'utf8')));
+  assert.deepEqual(grammarSpoken(GRAMMAR).filter((t) => !have.has(audioKey(t))), []);
+});

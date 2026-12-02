@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ALL_TOPICS, GRAMMAR } from '../data/grammar';
-import { learned, options, saveGrammarScore, type Block, type GrammarScores, type Question, type Topic } from '../grammar';
+import { GRAMMAR_ART } from '../data/grammarArt';
+import { grammarSpeech, learned, options, quizSentence, saveGrammarScore, type Block, type GrammarScores, type Question, type Topic } from '../grammar';
 import { sayFrench } from '../speech';
 import { shadow, useColors } from '../theme';
 import { BackLink, Button, Card, Header, IconTile, SectionTitle } from '../ui';
@@ -89,15 +90,19 @@ export function GrammarScreen({ active }: { active: boolean }) {
   );
 }
 
-/** The topic's picture: the key French words on a card, with the topic icon, drawn in the app's colours. */
+/** The topic's picture, drawn for the app; topics without one show the topic icon on a pink card. */
 function TopicArt({ topic }: { topic: Topic }) {
   const c = useColors();
+  const art = GRAMMAR_ART[topic.id];
+  if (art) {
+    return (
+      <View style={[styles.artImage, { backgroundColor: c.soft }]}>
+        <Image source={art} style={styles.artFill} resizeMode="cover" accessibilityLabel={topic.title} />
+      </View>
+    );
+  }
   return (
     <View style={[styles.art, { backgroundColor: c.soft }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.blob, { backgroundColor: c.accent, opacity: 0.1, width: 180, height: 180, right: -50, top: -70 }]} />
-      <View style={[styles.blob, { backgroundColor: c.accent, opacity: 0.07, width: 120, height: 120, left: -40, bottom: -50 }]} />
-      <View style={[styles.blob, { backgroundColor: c.surface, opacity: 0.7, width: 14, height: 14, left: 40, top: 26 }]} />
-      <View style={[styles.blob, { backgroundColor: c.accent, opacity: 0.35, width: 8, height: 8, right: 70, bottom: 30 }]} />
       <View style={[styles.artIcon, shadow, { backgroundColor: c.surface }]}>
         <Ionicons name={topic.icon} size={30} color={c.accent} />
       </View>
@@ -119,7 +124,7 @@ function BlockView({ b }: { b: Block }) {
       return (
         <View style={[styles.rule, { backgroundColor: c.surface, borderColor: c.line }]}>
           <View style={[styles.ruleBar, { backgroundColor: c.accent }]} />
-          <Text style={[styles.p, { color: c.ink, flex: 1, fontWeight: '600' }]}>{b.text}</Text>
+          <Text style={[styles.p, { color: c.ink, flex: 1 }]}>{b.text}</Text>
         </View>
       );
     case 'tip':
@@ -133,16 +138,29 @@ function BlockView({ b }: { b: Block }) {
       return (
         <Card style={{ paddingVertical: 4 }}>
           {b.items.map(([fr, ru], k) => (
-            <Pressable key={k} onPress={() => sayFrench(fr)} accessibilityRole="button" accessibilityLabel={`${fr}. Произнести`}
+            <Pressable key={k} onPress={() => sayFrench(grammarSpeech(fr))} accessibilityRole="button" accessibilityLabel={`${fr}. Произнести`}
               style={({ pressed }) => [styles.exRow, k > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }, { opacity: pressed ? 0.6 : 1 }]}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '700' }}>{fr}</Text>
+                <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{fr}</Text>
                 {ru ? <Text style={{ color: c.muted, fontSize: 14, marginTop: 2 }}>{ru}</Text> : null}
               </View>
               <Ionicons name="volume-medium-outline" size={20} color={c.accent} />
             </Pressable>
           ))}
         </Card>
+      );
+    case 'list':
+      return (
+        <View style={[styles.list, b.cols && styles.listCols]}>
+          {b.items.map(([main, note], k) => (
+            <View key={k} style={[styles.li, b.cols && styles.liCol]}>
+              <View style={[styles.bullet, { backgroundColor: c.accent }]} />
+              <Text style={[styles.p, { color: c.ink, flex: 1 }]}>
+                {main}{note ? <Text style={{ color: c.muted }}>{'  ·  '}{note}</Text> : null}
+              </Text>
+            </View>
+          ))}
+        </View>
       );
     case 'table':
       return <TableView head={b.head} rows={b.rows} />;
@@ -186,7 +204,7 @@ function TableView({ head, rows }: { head?: string[]; rows: string[][] }) {
   const width = (k: number) => (avail > need ? widths[k].basis + ((avail - need) * widths[k].grow) / grow : widths[k].basis);
   const cell = (text: string, k: number, bold: boolean, muted: boolean) => (
     <View key={k} style={[styles.cell, { width: width(k) }]}>
-      <Text style={{ color: muted ? c.muted : c.ink, fontSize: muted ? 13 : 15, fontWeight: bold ? '700' : '500' }}>{text}</Text>
+      <Text style={{ color: muted ? c.muted : c.ink, fontSize: muted ? 13 : 15, fontWeight: bold ? '600' : '400' }}>{text}</Text>
     </View>
   );
   return (
@@ -198,7 +216,7 @@ function TableView({ head, rows }: { head?: string[]; rows: string[][] }) {
           ) : null}
           {rows.map((r, i) => (
             <View key={i} style={[styles.tr, (i > 0 || showHead) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
-              {r.map((x, k) => cell(x, k, k === 0 && firstIsLabel, k === 0 && firstIsLabel))}
+              {r.map((x, k) => cell(x, k, false, k === 0 && firstIsLabel))}
             </View>
           ))}
         </View>
@@ -270,8 +288,8 @@ function Quiz({ topic, onDone }: { topic: Topic; onDone: (right: number) => void
     const next = { ...picked, [i]: o };
     setPicked(next);
     // A right answer in a French sentence: say the whole sentence.
-    const sentence = q.q.replace(/\s*\(.*?\)/g, '');
-    if (o === q.a && sentence.includes('…') && !/[а-яё]/i.test(sentence + q.a)) sayFrench(sentence.replace('…', q.a).replace(/\s+([.,!?])/g, '$1').replace(/'\s+/g, "'"));
+    const sentence = quizSentence(q);
+    if (o === q.a && sentence) sayFrench(sentence);
     if (Object.keys(next).length === total) onDone(topic.quiz.filter((qq, k) => next[k] === qq.a).length);
   };
 
@@ -324,7 +342,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowTitle: { fontSize: 16, fontWeight: '600' },
   art: { height: 150, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 4 },
-  blob: { position: 'absolute', borderRadius: 999 },
+  artFill: { width: '100%', height: '100%' },
+  artImage: { width: '100%', aspectRatio: 2, borderRadius: 24, overflow: 'hidden', marginTop: 4 },
   artIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   artWord: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8, maxWidth: '86%' },
   p: { fontSize: 16, lineHeight: 23 },
@@ -336,6 +355,11 @@ const styles = StyleSheet.create({
   table: { borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   tr: { flexDirection: 'row' },
   cell: { paddingVertical: 9, paddingHorizontal: 10, justifyContent: 'center' },
+  list: { gap: 6 },
+  listCols: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 0 },
+  liCol: { width: '50%' },
+  li: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 10 },
   formula: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   formulaPart: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   formulaChip: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
