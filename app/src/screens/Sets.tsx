@@ -1,40 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ask } from '../dialog';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { TOPICS } from '../data/presets';
 import { examGrade, LEARNED_AT, step, type CardSet, type StudyCard } from '../logic';
 import { useState } from 'react';
 import { HARD_SET, useStore } from '../store';
 import { shadow, useColors } from '../theme';
-import { BackLink, Bar, Card, Header, IconTile, Row, SectionTitle, Toggle, type IconName } from '../ui';
+import { BackLink, Card, Header, IconTile, Row, SectionTitle, Toggle } from '../ui';
 import type { Review } from './Study';
 import { Exam } from './Exam';
 import { SetEditor } from './SetEditor';
 import { ListenBar, ListenButton, useListen } from '../listen';
 
-const MINE = 'Мои наборы';
-const TOPIC_ICONS: Record<string, IconName> = {
-  [MINE]: 'folder-open-outline',
-  'Основы': 'chatbubble-ellipses-outline',
-  'Грамматика': 'text-outline',
-  'Время': 'time-outline',
-  'Люди': 'people-outline',
-  'Еда': 'restaurant-outline',
-  'Город': 'business-outline',
-  'Дом': 'home-outline',
-  'Покупки': 'cart-outline',
-  'Здоровье': 'medkit-outline',
-  'Работа': 'briefcase-outline',
-  'Досуг': 'musical-notes-outline',
-  'Описание': 'color-palette-outline',
-  'Природа': 'leaf-outline',
-  'Глаголы': 'flash-outline',
-};
-
 export function SetsScreen({ onImport, onReview }: { onImport: () => void; onReview: (r: Review) => void }) {
   const { state, sets, allCards, setEnabled, setHard, setHardOn, resetProgress, resetTips } = useStore();
   const c = useColors();
-  const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [hardOpen, setHardOpen] = useState(false);
   const [exam, setExam] = useState<string | null>(null);
@@ -44,22 +23,14 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     listen.now?.id === id ? listen.stop() : listen.start(id, title, cards as StudyCard[]);
   const playing = (id: string) => listen.now?.id === id;
   const bar = <ListenBar now={listen.now} onStop={listen.stop} />;
-  // A folder plays the words of its switched-on sets (or all of them when every set is off).
-  const folderCards = (g: { sets: CardSet[] }) => {
-    const on = g.sets.filter(isOn);
-    return (on.length ? on : g.sets).flatMap((s) => s.cards);
-  };
   const off = new Set(state.disabled);
-  const isOn = (s: CardSet) => (s.id === HARD_SET ? state.hardOn : !off.has(s.id));
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
 
   const learnedCards: StudyCard[] = allCards.filter(learned);
 
-  const custom = sets.filter((s) => s.custom || s.id === HARD_SET);
-  const groups = [
-    ...(custom.length ? [{ topic: MINE, sets: custom }] : []),
-    ...TOPICS.map((t) => ({ topic: t, sets: sets.filter((s) => !s.custom && s.topic === t) })).filter((g) => g.sets.length),
-  ];
+  // Only the student's own sets, made from their photos and files, plus the hard words.
+  const own = sets.filter((s) => s.custom);
+  const hardSet = sets.find((s) => s.id === HARD_SET);
 
   const confirmReset = () =>
     ask('Сбросить прогресс?', 'Все слова снова станут новыми. История дней и серия сохранятся.', 'Сбросить', resetProgress);
@@ -98,16 +69,15 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     if (own) return <Exam setId={own.id} title={own.title} cards={own.cards} onClose={() => setExam(null)} />;
   }
   if (editing) {
-    return <SetEditor id={editing} onClose={() => setEditing(null)} listen={{ bar, play, playing }} back={open ?? 'Наборы'} onExam={() => { listen.stop(); setExam(editing); }} />;
+    return <SetEditor id={editing} onClose={() => setEditing(null)} listen={{ bar, play, playing }} back="Наборы" onExam={() => { listen.stop(); setExam(editing); }} />;
   }
 
   // "Трудные слова": the words moved there from the cards; each can go back to its own set.
-  const hardSet = sets.find((s) => s.id === HARD_SET);
   if (hardOpen) {
     const words = hardSet?.cards ?? [];
     return (
       <ScrollView contentContainerStyle={styles.wrap}>
-        <BackLink label="Мои наборы" onPress={() => setHardOpen(false)} />
+        <BackLink label="Наборы" onPress={() => setHardOpen(false)} />
         <Header title="Трудные слова" subtitle={String(words.length)}
           right={<View style={styles.rowRight}>
             {words.length ? <ListenButton playing={playing('set:' + HARD_SET)} title="Трудные слова" onPress={() => play('set:' + HARD_SET, 'Трудные слова', words)} /> : null}
@@ -130,27 +100,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     );
   }
 
-  // One topic: its sets with switches.
-  const group = groups.find((g) => g.topic === open);
-  if (group) {
-    const onCount = group.sets.filter(isOn).length;
-    const allOn = onCount === group.sets.length;
-    return (
-      <ScrollView contentContainerStyle={styles.wrap}>
-        <BackLink label="Наборы" onPress={() => setOpen(null)} />
-        <Header
-          title={group.topic}
-          subtitle={`${onCount} / ${group.sets.length}`}
-          right={<View style={styles.rowRight}>
-            <Toggle value={allOn} onChange={(v) => { setEnabled(group.sets.map((s) => s.id), v); if (group.sets.some((s) => s.id === HARD_SET)) setHardOn(v); }} label={'Вся тема ' + group.topic} />
-          </View>}
-        />
-        {bar}
-        <Card style={[styles.list, { marginTop: 10 }]}>{group.sets.map(row)}</Card>
-      </ScrollView>
-    );
-  }
-
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <Header title="Наборы" />
@@ -162,47 +111,27 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
           <Ionicons name="camera" size={26} color={c.onAccent} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>Из фото или файла</Text>
+          <Text style={{ color: c.onAccent, fontSize: 17, fontWeight: '700' }}>Загрузить слова</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, marginTop: 2 }}>Из фото или файла</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={c.onAccent} />
       </Pressable>
 
-      <View style={styles.grid}>
-        {groups.map((g) => {
-          const onSets = g.sets.filter(isOn);
-          const words = g.sets.reduce((n, s) => n + s.cards.length, 0);
-          const done = g.sets.reduce((n, s) => n + s.cards.filter(learned).length, 0);
-          const isOff = onSets.length === 0;
-          return (
-            <Pressable
-              key={g.topic} accessibilityRole="button" accessibilityLabel={`${g.topic}, включено ${onSets.length} из ${g.sets.length}`}
-              onPress={() => setOpen(g.topic)}
-              style={({ pressed }) => [styles.tile, shadow, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.75 : 1 }]}
-            >
-              <View style={styles.tileTop}>
-                <IconTile icon={TOPIC_ICONS[g.topic] ?? 'albums-outline'} size={40} tone={isOff ? 'neutral' : 'accent'} />
-                <View style={styles.tileRight}>
-                  <Text style={[styles.badge, { color: isOff ? c.muted : c.accent, backgroundColor: isOff ? c.chip : c.soft }]}>
-                    {isOff ? 'выкл.' : `${onSets.length}/${g.sets.length}`}
-                  </Text>
-                  {words ? <ListenButton playing={playing('topic:' + g.topic)} title={g.topic} onPress={() => play('topic:' + g.topic, g.topic, folderCards(g))} /> : null}
-                </View>
-              </View>
-              <Text style={[styles.tileTitle, { color: isOff ? c.muted : c.ink }]} numberOfLines={1}>{g.topic}</Text>
-              <Bar value={words ? done / words : 0} height={4} />
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={styles.bulk}>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnabled(sets.map((s) => s.id), true)}>
-          <Text style={[styles.bulkText, { color: c.accent }]}>Включить все</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setEnabled(sets.map((s) => s.id), false)}>
-          <Text style={[styles.bulkText, { color: c.muted }]}>Выключить все</Text>
-        </Pressable>
-      </View>
+      {own.length ? (
+        <>
+          <SectionTitle>Мои наборы</SectionTitle>
+          <Card style={styles.list}>
+            {own.map(row)}
+            {hardSet?.cards.length ? row(hardSet, own.length) : null}
+          </Card>
+        </>
+      ) : (
+        <Card style={styles.empty}>
+          <IconTile icon="images-outline" size={56} tone="accent" />
+          <Text style={[styles.emptyTitle, { color: c.ink }]}>Пока нет наборов</Text>
+          <Text style={[styles.emptyText, { color: c.muted }]}>Сфотографируйте страницу учебника или загрузите документ. Из ваших слов получится набор для карточек.</Text>
+        </Card>
+      )}
 
       <SectionTitle>Ещё</SectionTitle>
       <Card style={styles.list}>
@@ -221,15 +150,10 @@ const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 32 },
   importTile: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 20, padding: 16, marginTop: 10 },
   importIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
-  tile: { flexBasis: '46%', flexGrow: 1, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 6 },
-  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 },
-  tileRight: { alignItems: 'flex-end', gap: 8 },
-  tileTitle: { fontSize: 16, fontWeight: '700' },
-  badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, overflow: 'hidden' },
-  bulk: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, marginHorizontal: 4 },
-  bulkText: { fontSize: 15, fontWeight: '600' },
   list: { paddingVertical: 2 },
+  empty: { alignItems: 'center', gap: 10, padding: 24, marginTop: 14 },
+  emptyTitle: { fontSize: 18, fontWeight: '800' },
+  emptyText: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   grade: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },

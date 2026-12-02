@@ -1,7 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
-import { PRESETS } from './data/presets';
 import { fetchVoices } from './voices';
 import {
   answer as nextStep, keyOf, mergeSync, moveProgress, step, trackDay,
@@ -244,7 +243,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // "Трудные слова": a set of its own, made of the words moved there; they leave their own sets meanwhile.
   const sets = useMemo(() => {
-    const own = [...PRESETS, ...state.custom];
+    const own = state.custom;
     if (!state.hard.length) return own;
     const hardKeys = new Set(state.hard);
     const byKey = new Map(own.flatMap((x) => x.cards).map((c) => [keyOf(c), c] as const));
@@ -252,7 +251,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const rest = own.map((x) => (x.cards.some((c) => hardKeys.has(keyOf(c))) ? { ...x, cards: x.cards.filter((c) => !hardKeys.has(keyOf(c))) } : x));
     return [...rest, { id: HARD_SET, title: 'Трудные слова', topic: 'Мои наборы', level: '', custom: false, cards: hardCards }];
   }, [state.custom, state.hard]);
-  // Imported words get recorded audio from the import service (presets ship with theirs).
+  // Imported words get recorded audio from the import service.
   useEffect(() => { fetchVoices(state.custom.flatMap((x) => x.cards.map((c) => c.fr))); }, [state.custom]);
   const allCards = useMemo(() => sets.flatMap((s) => s.cards.map((c) => ({ ...c, set: s.id }))), [sets]);
   const enabledCards = useMemo(() => {

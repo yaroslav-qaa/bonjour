@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { buildPlan, plural, type Level, type Profile, type Reason } from '../logic';
+import { buildPlan, type Level, type Profile, type Reason } from '../logic';
 import { askPermission } from '../notify';
 import { useStore } from '../store';
 import { accountsConfigured } from '../supabase';
@@ -173,16 +173,14 @@ export function WelcomeScreen() {
       </>
     );
   } else if (step === 'plan' && profile && plan) {
-    const setsOn = sets.length - plan.disabled.length;
     const remind = times.length && !notifyOff ? times.join(', ') : null;
     body = (
       <>
         <Text style={[styles.h1, { color: c.ink }]}>{profile.name ? `${profile.name}, ваш план` : 'Ваш план'}</Text>
         <Card style={{ gap: 16 }}>
           <PlanRow icon="flag-outline" title={`${plan.goal} слов в день`} />
-          <PlanRow icon="star-outline" title={plan.focus.join(', ')} />
-          <PlanRow icon="albums-outline" title={plural(setsOn, 'набор', 'набора', 'наборов')} />
-          <PlanRow icon="calendar-outline" title={`${plural(plan.words, 'слово', 'слова', 'слов')} за ${plural(plan.days, 'день', 'дня', 'дней')}`} />
+          <PlanRow icon="camera-outline" title="Свои слова из фото и файлов" />
+          <PlanRow icon="checkmark-done-outline" title="Три раза «знаю», и слово выучено" />
           {WEB ? null : <PlanRow icon="notifications-outline" title={remind ?? 'Без напоминаний'} />}
         </Card>
         <Button title="Дальше" onPress={acceptPlan} />

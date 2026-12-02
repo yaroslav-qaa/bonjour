@@ -123,8 +123,7 @@ export function ProgressScreen({ onAccount, onBack }: { onAccount: () => void; o
 
       <SectionTitle>План</SectionTitle>
       <Card style={styles.list}>
-        <Row first icon="flag-outline" title={`${goal} слов · ${plural(setsOn, 'набор', 'набора', 'наборов')}`}
-          sub={state.focus.length ? state.focus.join(', ') : undefined} />
+        <Row first icon="flag-outline" title={`${goal} слов в день · ${plural(setsOn, 'набор', 'набора', 'наборов')}`} />
         <Row icon="refresh-outline" title="Новый план" onPress={() => setOnboarded(false)} chevron />
       </Card>
 

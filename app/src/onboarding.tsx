@@ -32,8 +32,8 @@ export const TIPS: Record<string, Tip> = {
   sets: {
     title: 'Наборы',
     points: [
-      { icon: 'toggle-outline', text: 'Выключите ненужные темы' },
-      { icon: 'camera-outline', text: 'Свои слова из фото или файла' },
+      { icon: 'camera-outline', text: 'Наборы создаются из ваших фото и файлов' },
+      { icon: 'toggle-outline', text: 'Выключите набор, чтобы он не попадал в карточки' },
     ],
     button: 'Понятно',
   },

@@ -16,7 +16,7 @@ const HOLD_MS = 450;
 
 export type Review = { cards: StudyCard[]; label: string };
 
-export function StudyScreen({ review, onReviewTaken, go, active = true }: { review: Review | null; onReviewTaken: () => void; go: (tab: 'sets' | 'progress') => void; active?: boolean }) {
+export function StudyScreen({ review, onReviewTaken, go, active = true }: { review: Review | null; onReviewTaken: () => void; go: (screen: 'sets' | 'progress' | 'import') => void; active?: boolean }) {
   const { ready, state, sets, enabledCards, answer, setDir, setHard } = useStore();
   const focusSets = useMemo(() => new Set(sets.filter((x) => state.focus.includes(x.topic)).map((x) => x.id)), [sets, state.focus]);
   const c = useColors();
@@ -283,6 +283,16 @@ export function StudyScreen({ review, onReviewTaken, go, active = true }: { revi
   let body;
   if (!ready) {
     body = <Text style={[styles.center, { color: c.muted }]}>Загрузка…</Text>;
+  } else if (!size && !state.custom.length) {
+    // No words yet: every set comes from the student's own photos and files.
+    body = (
+      <View style={styles.done}>
+        <IconTile icon="images-outline" size={72} />
+        <Text style={[styles.doneTitle, { color: c.ink }]}>Загрузите свои слова</Text>
+        <Text style={[styles.doneText, { color: c.muted, textAlign: 'center', paddingHorizontal: 24 }]}>Сфотографируйте страницу учебника или загрузите документ. Из ваших слов получатся карточки.</Text>
+        <Button title="Загрузить слова" icon="camera" onPress={() => go('import')} style={styles.doneBtn} />
+      </View>
+    );
   } else if (!size) {
     body = (
       <View style={styles.done}>

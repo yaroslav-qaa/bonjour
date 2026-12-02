@@ -4,7 +4,6 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ask, tell } from '../dialog';
 import { fillWord, importConfigured } from '../importApi';
-import { PRESETS } from '../data/presets';
 import { cleanCard, examGrade, keyOf, LEARNED_AT, plural, step, type Card } from '../logic';
 import { ListenButton } from '../listen';
 import { sayFrench } from '../speech';
@@ -15,14 +14,14 @@ import { BackLink, Button, Card as Box, SectionTitle } from '../ui';
 type Listen = { bar: ReactNode; play: (id: string, title: string, cards: Card[]) => void; playing: (id: string) => boolean };
 
 /**
- * One set opened from the list: its words with sound, play all, and "Трудные слова" per word.
- * The person's own sets (from a photo or file) can also be renamed, edited and taken as an exam.
+ * One of the student's own sets (made from a photo or file): its words with sound, play all,
+ * "Трудные слова" per word; it can be renamed, edited and taken as an exam.
  */
 export function SetEditor({ id, onClose, listen, back, onExam }: { id: string; onClose: () => void; listen?: Listen; back: string; onExam?: () => void }) {
   const { state, updateSet, deleteSet, setHard } = useStore();
   const c = useColors();
   const own = state.custom.find((s) => s.id === id);
-  const set = own ?? PRESETS.find((s) => s.id === id);
+  const set = own;
   const editable = !!own;
   const hard = new Set(state.hard);
   const exam = editable ? state.exams[id] : undefined;

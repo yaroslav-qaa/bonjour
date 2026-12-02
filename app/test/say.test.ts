@@ -16,16 +16,6 @@ test('audioKey is stable and ignores what speakable ignores', () => {
   assert.notEqual(audioKey('Le'), audioKey('La'));
 });
 
-test('every preset word has a recording', () => {
-  const read = (f: string) => JSON.parse(readFileSync(new URL('../src/data/' + f, import.meta.url), 'utf8'));
-  const have = new Set<string>(read('audio.json'));
-  const missing = [...read('cards.json'), ...read('extra.json')]
-    .flatMap((s: { cards: { fr: string }[] }) => s.cards)
-    .flatMap((c) => [c.fr, ...c.fr.split(/\s+\/\s+/)])
-    .filter((fr) => !have.has(audioKey(fr)));
-  assert.deepEqual(missing, []);
-});
-
 test('every text a lesson test reads has a recording', async () => {
   const { spokenTexts } = await import('../src/tests.ts');
   const have = new Set<string>(JSON.parse(readFileSync(new URL('../src/data/audio.json', import.meta.url), 'utf8')));

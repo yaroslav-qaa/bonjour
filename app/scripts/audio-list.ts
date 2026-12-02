@@ -1,20 +1,10 @@
-// Lists every preset text that needs a recording, as JSON [{ key, text }], for scripts/make_audio.py.
+// Lists every lesson-test text that needs a recording, as JSON [{ key, text }], for scripts/make_audio.py.
 // Run: node scripts/audio-list.ts > /tmp/audio-list.json
-import { readFileSync } from 'node:fs';
 import { audioKey, speakable } from '../src/say.ts';
 import { spokenTexts } from '../src/tests.ts';
 
-type Set = { cards: { fr: string }[] };
-const sets: Set[] = [
-  ...JSON.parse(readFileSync(new URL('../src/data/cards.json', import.meta.url), 'utf8')),
-  ...JSON.parse(readFileSync(new URL('../src/data/extra.json', import.meta.url), 'utf8')),
-];
 const seen = new Map<string, string>();
-// Whole cards (study, dictionary) and their parts: the writing page splits "A / B" into two prompts.
-const texts = [
-  ...sets.flatMap((s) => s.cards).flatMap((c) => [c.fr, ...(/\s\/\s/.test(c.fr) ? c.fr.split(/\s+\/\s+/) : [])]),
-  ...spokenTexts(), // lesson tests
-];
+const texts = spokenTexts(); // lesson tests; the student's own words get audio from the import service
 for (const fr of texts) {
   const key = audioKey(fr);
   const text = speakable(fr);
