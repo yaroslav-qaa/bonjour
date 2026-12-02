@@ -86,12 +86,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
                 <Text style={{ color: grade >= 4 ? c.ok : grade === 3 ? c.ink : c.danger, fontWeight: '800', fontSize: 14 }}>{grade}</Text>
               </View>
             ) : null}
-            {k ? (
-              <Pressable accessibilityLabel="Повторить выученные слова набора" hitSlop={8} style={styles.icon}
-                onPress={() => onReview({ cards: s.cards.filter(learned).map((x) => ({ ...x, set: s.id })), label: s.title })}>
-                <Ionicons name="refresh" size={20} color={c.accent} />
-              </Pressable>
-            ) : null}
             <Toggle value={on} onChange={(v) => (hard ? setHardOn(v) : setEnabled([s.id], v))} label={s.title} />
           </View>
         }
@@ -237,7 +231,6 @@ const styles = StyleSheet.create({
   bulkText: { fontSize: 15, fontWeight: '600' },
   list: { paddingVertical: 2 },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  icon: { padding: 4 },
   grade: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
 });

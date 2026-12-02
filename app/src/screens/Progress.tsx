@@ -6,14 +6,14 @@ import { askPermission } from '../notify';
 import { accountsConfigured } from '../supabase';
 import { useStore } from '../store';
 import { useColors } from '../theme';
-import { Bar, Card, Chip, Header, IconTile, Row, SectionTitle, Segmented, Toggle, type IconName } from '../ui';
+import { BackLink, Bar, Card, Chip, Header, IconTile, Row, SectionTitle, Segmented, Toggle, type IconName } from '../ui';
 
 const WEB = Platform.OS === 'web'; // browser version: no phone reminders, no store subscription
 const GOALS = [10, 15, 25, 40];
 const TIMES = ['08:00', '10:00', '13:00', '17:00', '19:00', '21:00'];
 const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
-export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
+export function ProgressScreen({ onAccount, onBack }: { onAccount: () => void; onBack: () => void }) {
   const { state, allCards, sets, account, sync, setGoal, setReminders, setOnboarded, signOut, deleteAccount, syncNow } = useStore();
   const c = useColors();
   const billing = useBilling();
@@ -66,6 +66,7 @@ export function ProgressScreen({ onAccount }: { onAccount: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
+      <BackLink label="Учить" onPress={onBack} />
       <Header title="Прогресс" />
 
       <Card style={styles.today}>

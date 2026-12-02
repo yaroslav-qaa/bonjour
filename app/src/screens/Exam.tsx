@@ -1,22 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ask } from '../dialog';
-import { checkWriting, examGrade, plural, saidRight, shuffle, spellDiff, writingNote, type Card } from '../logic';
-import { listenOnce, micSupported } from '../mic';
+import { checkWriting, examGrade, plural, shuffle, spellDiff, writingNote, type Card } from '../logic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Bar, Button } from '../ui';
 import { AnswerBox } from '../answerBox';
 
-type Answer = { card: Card; typed: string; heard: string[] | null; writeOk: boolean; sayOk: boolean | null };
-type MicState = 'idle' | 'starting' | 'listening' | 'done' | 'retry';
-type MicOff = '' | 'unsupported' | 'denied' | 'service';
+type Answer = { card: Card; typed: string; writeOk: boolean };
 
 /**
- * Exam on an own set: every word shown in Russian, the student says it in French and writes it.
- * One attempt per word, no hints; the results come at the end and missed words go back to learning.
+ * Exam on an own set: every word shown in Russian, the student writes it in French.
+ * One attempt per word; right after it the answer is shown (and the right word is said on a mistake),
+ * the results come at the end and missed words go back to learning.
  */
 export function Exam({ setId, title, cards, onClose }: { setId: string; title: string; cards: Card[]; onClose: () => void }) {
   const { saveExam } = useStore();
@@ -27,63 +25,33 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
   const [shown, setShown] = useState<Answer | null>(null); // the word just answered, with its marks
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
-  const [mic, setMic] = useState<MicState>('idle');
-  const [heard, setHeard] = useState<string[] | null>(null);
-  const [off, setOff] = useState<MicOff>(micSupported() ? '' : 'unsupported'); // why pronunciation isn't checked
-  const micOff = !!off;
-  const [problem, setProblem] = useState(''); // last recognizer error, shown with "Попробуйте ещё раз"
-  const [trail, setTrail] = useState(''); // what the recognizer reported, for when it keeps failing
-  const stopRef = useRef<(() => void) | undefined>(undefined);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const saved = useRef(false);
 
   const card = order[i];
   const finished = i >= order.length;
-  useEffect(() => () => stopRef.current?.(), []);
-
-  const record = () => {
-    if (mic === 'listening' || mic === 'starting') { stopRef.current?.(); return; }
-    if (mic === 'done') return;
-    const l = listenOnce('fr-FR', () => setMic((m) => (m === 'starting' ? 'listening' : m)));
-    stopRef.current = l.stop;
-    setMic('starting');
-    l.done.then((r) => {
-      stopRef.current = undefined;
-      if (r.ok) { setHeard(r.alts); setMic('done'); setProblem(''); input.current?.focus(); return; }
-      if (r.error === 'denied' || r.error === 'service') { setOff(r.error); setMic('idle'); return; }
-      // Nothing heard is not an attempt: try again.
-      setProblem(r.error === 'nothing' ? 'Ничего не услышали' : 'Не получилось распознать');
-      setTrail([r.code, r.trail].filter(Boolean).join(' · '));
-      setMic('retry');
-    });
-  };
 
   const next = (gaveUp = false) => {
     if (!card) return;
-    stopRef.current?.();
     const typed = gaveUp ? '' : text.trim();
     const writeOk = !gaveUp && checkWriting(card.fr, typed) !== 'wrong';
-    const sayOk = micOff ? null : !gaveUp && !!heard && saidRight(card.fr, heard);
-    const ans = { card, typed, heard: gaveUp ? null : heard, writeOk, sayOk };
+    const ans = { card, typed, writeOk };
     setAnswers((a) => [...a, ans]);
     setShown(ans);
     // A mistake: say the right word at once (from the tap, so browsers allow the sound).
-    if (!writeOk || sayOk === false) sayFrench(card.fr);
+    if (!writeOk) sayFrench(card.fr);
   };
   /** From the marks of one word to the next word (or the results). */
   const goOn = () => {
     setShown(null);
     setI((n) => n + 1);
     setText('');
-    setHeard(null);
-    setMic('idle');
-    setProblem('');
-    setTrail('');
+    setTimeout(() => input.current?.focus(), 50);
   };
-  const canNext = !!text.trim() && (micOff || mic === 'done');
+  const canNext = !!text.trim();
 
   // Results: save once, the missed words go back to learning.
-  const missed = useMemo(() => answers.filter((a) => !a.writeOk || a.sayOk === false), [answers]);
+  const missed = useMemo(() => answers.filter((a) => !a.writeOk), [answers]);
   useEffect(() => {
     if (!finished || saved.current || !answers.length) return;
     saved.current = true;
@@ -137,12 +105,6 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
                 <Ionicons name="volume-high" size={20} color={c.ok} />
               </Pressable>
             </View>
-            {a.sayOk === false ? (
-              <View style={[styles.wrong, { backgroundColor: c.dangerBg }]}>
-                <Ionicons name="mic-outline" size={17} color={c.danger} />
-                <Text style={{ color: c.danger, fontSize: 15, flex: 1 }}>Вы сказали: {a.heard?.length ? `«${a.heard[0]}»` : 'нет ответа'}</Text>
-              </View>
-            ) : null}
             {!a.writeOk ? (
               <View style={[styles.wrong, { backgroundColor: c.dangerBg }]}>
                 <Ionicons name="create-outline" size={17} color={c.danger} />
@@ -163,8 +125,7 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
                   <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>{a.card.fr}</Text>
                   <Text style={{ color: c.muted, fontSize: 14 }}>{a.card.ru}</Text>
                 </View>
-                <Mark icon="mic-outline" ok={a.sayOk} label="Произношение" />
-                <Mark icon="create-outline" ok={a.writeOk} label="Написание" />
+                <Mark ok={a.writeOk} label="Написание" />
               </View>
             ))}
           </View>
@@ -175,15 +136,6 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
       </ScrollView>
     );
   }
-
-  const micHint = off === 'denied' ? 'Нет доступа к микрофону. Разрешите его в настройках браузера. Произношение не проверяется'
-    : off === 'service' ? 'Распознавание речи выключено. На iPhone включите «Диктовку»: Настройки > Основные > Клавиатура. Произношение не проверяется'
-    : off === 'unsupported' ? 'Этот браузер не распознаёт речь. Произношение не проверяется'
-    : mic === 'starting' ? 'Подождите…'
-    : mic === 'listening' ? 'Говорите'
-    : mic === 'done' ? 'Записано'
-    : mic === 'retry' ? problem + '. Нажмите и говорите, когда появится «Говорите»'
-    : 'Нажмите и произнесите слово';
 
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
@@ -201,24 +153,7 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
 
       {shown ? <Feedback a={shown} onNext={goOn} last={i + 1 === order.length} /> : <>
       <View style={styles.step}>
-        <Text style={[styles.stepTitle, { color: c.ink }]}>1. Произнесите по-французски</Text>
-        <View style={[styles.micRow, { backgroundColor: c.surface, borderColor: c.line }]}>
-          <Pressable onPress={record} disabled={micOff || mic === 'done'} accessibilityRole="button" accessibilityLabel={mic === 'listening' ? 'Закончить запись' : 'Записать произношение'}
-            style={({ pressed }) => [styles.mic, {
-              backgroundColor: micOff ? c.chip : mic === 'done' ? c.chip : c.accent,
-              opacity: pressed ? 0.8 : 1,
-            }]}>
-            {mic === 'starting' ? <ActivityIndicator color={c.onAccent} />
-              : mic === 'listening' ? <Ionicons name="radio-button-on" size={26} color={c.onAccent} />
-              : <Ionicons name={mic === 'done' ? 'checkmark' : micOff ? 'mic-off-outline' : 'mic'} size={26} color={micOff || mic === 'done' ? c.muted : c.onAccent} />}
-          </Pressable>
-          <Text style={{ color: mic === 'retry' ? c.danger : mic === 'listening' ? c.accent : c.muted, fontSize: 15, flex: 1, fontWeight: mic === 'listening' ? '700' : '400' }}>{micHint}</Text>
-        </View>
-        {mic === 'retry' && trail ? <Text style={{ color: c.muted, fontSize: 12 }} selectable>Код: {trail}</Text> : null}
-      </View>
-
-      <View style={styles.step}>
-        <Text style={[styles.stepTitle, { color: c.ink }]}>2. Напишите по-французски</Text>
+        <Text style={[styles.stepTitle, { color: c.ink }]}>Напишите по-французски</Text>
         <TextInput
           ref={input}
           value={text}
@@ -249,47 +184,21 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
 
 /** Right after a word: was it said right, was it written right, and the right answer. */
 function Feedback({ a, onNext, last }: { a: Answer; onNext: () => void; last: boolean }) {
-  const c = useColors();
-  const ok = a.writeOk && a.sayOk !== false;
   const accents = a.writeOk && checkWriting(a.card.fr, a.typed) === 'accents';
-  const line = (icon: 'mic-outline' | 'create-outline', label: string, good: boolean | null, detail: string) => (
-    <View style={styles.fbRow}>
-      <Mark icon={icon} ok={good} label={label} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>
-        <Text style={{ color: good === null ? c.muted : good ? c.ok : c.danger, fontSize: 15 }} numberOfLines={2}>{detail}</Text>
-      </View>
-    </View>
-  );
+  const status = a.writeOk ? (accents ? 'Верно, проверьте акценты' : 'Верно') : a.typed ? 'Неправильно' : 'Правильный ответ';
   return (
     <View style={{ gap: 14 }} accessibilityLiveRegion="polite">
-      <AnswerBox card={a.card} ok={ok} status={ok ? 'Верно' : 'Есть ошибка'} icon={ok ? 'checkmark' : 'close'} typed={a.typed} />
-      <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.line, paddingVertical: 6 }]}>
-        {line('mic-outline', 'Произношение', a.sayOk,
-          a.sayOk === null ? 'Не проверялось' : a.sayOk ? 'Верно' : a.heard?.length ? `Услышано: «${a.heard[0]}»` : 'Нет ответа')}
-        {a.sayOk === false ? (
-          <Pressable onPress={() => sayFrench(a.card.fr)} accessibilityRole="button"
-            style={({ pressed }) => [styles.hear, { backgroundColor: c.okBg, opacity: pressed ? 0.7 : 1 }]}>
-            <Ionicons name="volume-high" size={18} color={c.ok} />
-            <Text style={{ color: c.ok, fontSize: 15, fontWeight: '700', flex: 1 }}>Правильное произношение: {a.card.say || a.card.fr}</Text>
-          </Pressable>
-        ) : null}
-        <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
-        {line('create-outline', 'Написание', a.writeOk,
-          a.writeOk ? (accents ? 'Верно, проверьте акценты' : 'Верно') : a.typed ? 'Ошибка: правильный вариант выше' : 'Нет ответа')}
-      </View>
+      <AnswerBox card={a.card} ok={a.writeOk} status={status} icon={a.writeOk ? 'checkmark' : a.typed ? 'close' : 'eye-outline'} typed={a.typed} />
       <Button title={last ? 'Итоги' : 'Следующее слово'} icon="arrow-forward" onPress={onNext} />
     </View>
   );
 }
 
-function Mark({ icon, ok, label }: { icon: 'mic-outline' | 'create-outline'; ok: boolean | null; label: string }) {
+function Mark({ ok, label }: { ok: boolean; label: string }) {
   const c = useColors();
-  const color = ok === null ? c.muted : ok ? c.ok : c.danger;
-  const bg = ok === null ? c.chip : ok ? c.okBg : c.dangerBg;
   return (
-    <View style={[styles.mark, { backgroundColor: bg }]} accessibilityLabel={`${label}: ${ok === null ? 'не проверялось' : ok ? 'верно' : 'ошибка'}`}>
-      <Ionicons name={icon} size={16} color={color} />
+    <View style={[styles.mark, { backgroundColor: ok ? c.okBg : c.dangerBg }]} accessibilityLabel={`${label}: ${ok ? 'верно' : 'ошибка'}`}>
+      <Ionicons name={ok ? 'checkmark' : 'close'} size={16} color={ok ? c.ok : c.danger} />
     </View>
   );
 }
@@ -301,8 +210,6 @@ const styles = StyleSheet.create({
   word: { fontSize: 30, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center' },
   step: { gap: 8 },
   stepTitle: { fontSize: 15, fontWeight: '700' },
-  micRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
-  mic: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   input: {
     borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 15, fontSize: 20, fontWeight: '600',
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
@@ -318,10 +225,6 @@ const styles = StyleSheet.create({
   section: { fontSize: 18, fontWeight: '800', marginTop: 6 },
   mistake: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
   wrong: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
-  hear: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8 },
-  fb: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
-  fbHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fbRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   speak: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
   mark: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 });

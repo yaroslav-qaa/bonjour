@@ -161,33 +161,6 @@ test('own sets: the later edit wins in sync, and edited words keep their progres
   assert.equal(cleanCard({ fr: 'La pomme', ru: ' ' }), null);
 });
 
-test('saidRight: speech recognition matches', async () => {
-  const { saidRight } = await import('../src/logic.ts');
-  assert.equal(saidRight('Le grenier', ['le grenier']), true);
-  assert.equal(saidRight('Le grenier', ['grenier']), true); // article not heard
-  assert.equal(saidRight('Enchanté(e)', ['enchantée']), true);
-  assert.equal(saidRight('La banque / La poste', ['la poste']), true);
-  assert.equal(saidRight('Bonjour', ['bon jour', 'bonjour à tous']), true);
-  assert.equal(saidRight("L'horaire", ['lorraine']), false);
-  assert.equal(saidRight('Je', ['jeu', 'je']), true);
-  assert.equal(saidRight('Je', ['jeu']), true); // sounds alike
-  assert.equal(saidRight('Le pain', ['le pin']), true); // homophones
-  assert.equal(saidRight('Vert', ['verre']), true);
-  assert.equal(saidRight('Le château', ['le chateau', 'chapeau']), true);
-  assert.equal(saidRight('Les enfants', ['les enfant']), true);
-  assert.equal(saidRight('Aller', ['allez']), true);
-  assert.equal(saidRight("L'eau", ['lo']), true);
-  assert.equal(saidRight('La fenêtre', ['la fenêtres']), true);
-  assert.equal(saidRight('Merci', ['bonjour']), false);
-  assert.equal(saidRight('La voiture', ['la maison']), false);
-  assert.equal(saidRight('Le chien', ['le chat']), false);
-  assert.equal(saidRight('Le grenier', []), false);
-  assert.equal(saidRight('Aujourd’hui', ["aujourd'hui"]), true);
-  assert.equal(saidRight('Le restaurant', ['le restaurent']), true); // one slip in a long word
-  assert.equal(saidRight('La cave', ['la cage']), true); // one sound off is forgiven
-  assert.equal(saidRight('La cave', ['la plage']), false);
-});
-
 test('examGrade', async () => {
   const { examGrade } = await import('../src/logic.ts');
   assert.deepEqual([examGrade(10, 10), examGrade(8, 10), examGrade(5, 10), examGrade(4, 10), examGrade(0, 0)], [5, 4, 3, 2, 2]);

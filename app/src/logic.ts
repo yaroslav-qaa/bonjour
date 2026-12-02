@@ -334,7 +334,7 @@ export function moveProgress(progress: Progress, from: Card, to: Card, now: numb
   return { ...progress, [b]: { b: p.b, t: Math.max(p.t, now - 1) } };
 }
 
-// ---- Exam: was the word said right? ----
+// ---- Exam: where is the writing wrong? ----
 
 function editDistance(a: string, b: string): number {
   const d = Array.from({ length: b.length + 1 }, (_, j) => j);
@@ -349,61 +349,6 @@ function editDistance(a: string, b: string): number {
   }
   return d[b.length];
 }
-
-/**
- * A rough key for how French text sounds, so words written differently but said alike match:
- * silent endings, eau/au = o, ai/é/er = e, ou = u, c/qu = k, ph = f, nasal vowels, double letters...
- */
-export function soundKey(text: string): string {
-  const words = norm(text).replace(/'/g, ' ').split(' ').filter(Boolean);
-  return words.map((w0) => {
-    let w = w0;
-    w = w.replace(/^h/, '').replace(/([^cs])h/g, '$1');
-    w = w.replace(/ph/g, 'f').replace(/th/g, 't').replace(/qu/g, 'k').replace(/gu(?=[eiy])/g, 'G');
-    w = w.replace(/ch/g, 'S').replace(/sh/g, 'S');
-    w = w.replace(/g(?=[eiy])/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/x/g, 'ks').replace(/w/g, 'v').replace(/y/g, 'i');
-    w = w.replace(/ill(?=e|$)/g, 'i').replace(/eaux?|aux?|eau/g, 'o').replace(/oi/g, 'wa').replace(/ou/g, 'u').replace(/oeu|eu/g, 'e');
-    w = w.replace(/(ai|ei)(?![nm])/g, 'e');
-    w = w.replace(/(an|am|en|em)(?![aeiou]|n|m)/g, 'A').replace(/(on|om)(?![aeiou]|n|m)/g, 'O').replace(/(ain|ein|in|im|un|um)(?![aeiou]|n|m)/g, 'I');
-    w = w.replace(/([aeiouAOI])s(?=[aeiouAOI])/g, '$1z');
-    w = w.replace(/(er|ez|et)$/, 'e');
-    if (w.length > 2) w = w.replace(/(e|es|ent)$/, '');
-    if (w.length > 1) w = w.replace(/[stdxzp]+$/, '');
-    w = w.replace(/G/g, 'g').replace(/(.)\1+/g, '$1');
-    return w;
-  }).join('');
-}
-
-const ARTICLE_RE = /^(le|la|les|l'|un|une|des|du|de la|de l') ?/;
-
-/**
- * Compare what speech recognition heard (all its guesses) with the French word. Lenient on purpose:
- * the recognizer often writes another word that sounds the same, drops the article or misses a sound,
- * so words that sound alike count, and a small difference in sound is forgiven.
- */
-export function saidRight(expected: string, heard: string[]): boolean {
-  const want = [...new Set(accepted(expected).map((x) => norm(x)).filter(Boolean))];
-  const variants = (s: string) => [...new Set([s, s.replace(ARTICLE_RE, '')])].filter(Boolean);
-  for (const h0 of heard.map((x) => norm(x)).filter(Boolean)) {
-    for (const w0 of want) {
-      if (h0 === w0 || (' ' + h0 + ' ').includes(' ' + w0 + ' ')) return true;
-      for (const h of variants(h0)) {
-        for (const w of variants(w0)) {
-          const a = soundKey(h), b = soundKey(w);
-          if (!a || !b) continue;
-          if (a === b || (b.length >= 3 && a.includes(b))) return true;
-          // Beginners: about one sound in three may be off, counted on the word without its article.
-          const core = soundKey(w0.replace(ARTICLE_RE, '')).length;
-          const slack = core <= 2 ? 0 : core <= 4 ? 1 : core <= 7 ? 2 : 3;
-          if (editDistance(a, b) <= slack) return true;
-        }
-      }
-    }
-  }
-  return false;
-}
-
-// ---- Exam: where is the writing wrong? ----
 
 export type Seg = { t: string; ok: boolean };
 

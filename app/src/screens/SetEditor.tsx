@@ -83,7 +83,7 @@ export function SetEditor({ id, onClose, listen, back, onExam }: { id: string; o
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>Экзамен</Text>
             <Text style={{ color: c.muted, fontSize: 14 }}>
-              {exam ? `Последний: оценка ${examGrade(exam.right, exam.total)} · ${exam.right} / ${exam.total}` : 'Произнести и написать каждое слово'}
+              {exam ? `Последний: оценка ${examGrade(exam.right, exam.total)} · ${exam.right} / ${exam.total}` : 'Написать каждое слово по-французски'}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={c.muted} />

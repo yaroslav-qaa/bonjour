@@ -6,7 +6,6 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { reschedule } from './src/notify';
 import { TIPS, TipOverlay } from './src/onboarding';
 import { AccountScreen } from './src/screens/Account';
-import { DictionaryScreen } from './src/screens/Dictionary';
 import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
 import { SetsScreen } from './src/screens/Sets';
@@ -18,15 +17,14 @@ import { PaywallScreen } from './src/screens/Paywall';
 import { StoreProvider, useStore } from './src/store';
 import { shadow, useColors } from './src/theme';
 
-type Tab = 'study' | 'progress' | 'sets' | 'tests' | 'dict';
-type Screen = Tab | 'import' | 'account';
+type Tab = 'study' | 'sets' | 'tests';
+// Progress opens from the day's progress on the cards screen; it has no tab of its own.
+type Screen = Tab | 'progress' | 'import' | 'account';
 
-const TABS: { id: Tab; label: string; icon: 'layers' | 'stats-chart' | 'albums' | 'school' | 'book' }[] = [
+const TABS: { id: Tab; label: string; icon: 'layers' | 'albums' | 'school' }[] = [
   { id: 'study', label: 'Учить', icon: 'layers' },
-  { id: 'progress', label: 'Прогресс', icon: 'stats-chart' },
   { id: 'sets', label: 'Наборы', icon: 'albums' },
   { id: 'tests', label: 'Тесты', icon: 'school' },
-  { id: 'dict', label: 'Словарь', icon: 'book' },
 ];
 
 export default function App() {
@@ -82,7 +80,7 @@ function Main() {
     return () => sub.remove();
   }, [ready, reminders, days, goal, trialEnd]);
 
-  const tab: Tab = screen === 'import' ? 'sets' : screen === 'account' ? 'progress' : screen;
+  const tab: Tab = screen === 'import' ? 'sets' : screen === 'account' || screen === 'progress' ? 'study' : screen;
 
   if (!ready) return <View style={[styles.root, { backgroundColor: c.bg }]} />;
   if (!state.onboarded) {
@@ -110,7 +108,7 @@ function Main() {
       <View style={[styles.main, screen !== 'study' && styles.hidden]}>
         <StudyScreen review={review} onReviewTaken={clearReview} go={setScreen} active={screen === 'study'} />
       </View>
-      {screen === 'progress' ? <ProgressScreen onAccount={() => setScreen('account')} /> : null}
+      {screen === 'progress' ? <ProgressScreen onAccount={() => setScreen('account')} onBack={() => setScreen('study')} /> : null}
       {screen === 'account' ? <AccountScreen onBack={() => setScreen('progress')} /> : null}
       {screen === 'sets' ? (
         <SetsScreen onImport={() => setScreen('import')} onReview={(r) => { setReview(r); setScreen('study'); }} />
@@ -120,7 +118,6 @@ function Main() {
       <View style={[styles.main, screen !== 'tests' && styles.hidden]}>
         <TestsScreen active={screen === 'tests'} />
       </View>
-      {screen === 'dict' ? <DictionaryScreen /> : null}
     </>
   );
   const tips = ready && TIPS[screen] && !state.seen.includes(screen) ? <TipOverlay key={screen} id={screen} onDone={() => markSeen(screen)} /> : null;

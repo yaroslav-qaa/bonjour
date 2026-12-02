@@ -53,11 +53,6 @@ export const TIPS: Record<string, Tip> = {
     ],
     button: 'Понятно',
   },
-  dict: {
-    title: 'Словарь',
-    points: [{ icon: 'search-outline', text: 'Поиск на двух языках' }],
-    button: 'Понятно',
-  },
 };
 
 export function TipOverlay({ id, onDone }: { id: string; onDone: () => void }) {
