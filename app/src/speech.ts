@@ -192,3 +192,16 @@ export function playClips(clips: Clip[], opts: { pauseAfter: (i: number) => numb
     if (!web) Speech.stop();
   };
 }
+
+/**
+ * Before the microphone is used (exam): stop any sound and let the page record.
+ * On iPhone a page whose audio session is "playback" gets silence from the microphone,
+ * so speech recognition hears nothing.
+ */
+export function prepareToRecord() {
+  if (!web) return;
+  player?.pause();
+  if (web.speaking || web.pending) web.cancel();
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+  if (session) { try { session.type = 'play-and-record'; } catch { /* older Safari */ } }
+}
