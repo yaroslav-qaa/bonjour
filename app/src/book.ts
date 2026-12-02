@@ -67,7 +67,9 @@ export function scrambled(fr: string): string[] {
 export function pageTexts(b: BookLesson): string[] {
   return [
     ...b.rules.flatMap((r) => (r.ex ?? []).map((e) => e[0])),
+    ...(b.drill ?? []),
     ...b.text.lines.map((l) => l[0]),
+    ...(b.dialogue ?? []).map((l) => l[0]),
     ...b.exercises.flatMap((x) => (x.kind === 'order' ? x.items.map((i) => i.fr) : [])),
   ];
 }

@@ -123,6 +123,19 @@ function LessonPage({ page, part, setPart, score, onBack, onTest, onNext }: {
               ))}
             </Card>
           ) : null}
+          {book.drill?.length ? (
+            <Card style={styles.gap}>
+              <Text style={[styles.label, { color: c.muted }]}>Упражнение в чтении</Text>
+              <View style={styles.drill}>
+                {book.drill.map((fr) => (
+                  <View key={fr} style={[styles.drillItem, { backgroundColor: c.soft }]}>
+                    <Text style={{ color: c.ink, fontSize: 15, fontWeight: '600' }}>{fr}</Text>
+                    <Speak fr={fr} size={16} />
+                  </View>
+                ))}
+              </View>
+            </Card>
+          ) : null}
           {book.rules.map((r, k) => (
             <Card key={k} style={styles.gap}>
               <Text style={[styles.label, { color: c.muted }]}>Правило {k + 1}</Text>
@@ -152,6 +165,20 @@ function LessonPage({ page, part, setPart, score, onBack, onTest, onNext }: {
               </View>
             ))}
           </Card>
+          {book.dialogue?.length ? (
+            <Card style={styles.gap}>
+              <Text style={[styles.label, { color: c.muted }]}>Диалог</Text>
+              {book.dialogue.map(([fr, ru], k) => (
+                <View key={k} style={[styles.textLine, k > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: c.ink, fontSize: 16, fontWeight: '600' }}>{fr}</Text>
+                    <Text style={{ color: c.muted, fontSize: 14, marginTop: 2 }}>{ru}</Text>
+                  </View>
+                  <Speak fr={fr} />
+                </View>
+              ))}
+            </Card>
+          ) : null}
           <Button title="Практика" icon="arrow-forward" onPress={() => go('practice')} />
         </>
       ) : null}
@@ -350,6 +377,8 @@ const styles = StyleSheet.create({
   item: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 8 },
   q: { fontSize: 16, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  drill: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
+  drillItem: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, paddingVertical: 6, paddingLeft: 12, paddingRight: 6 },
   chip: { borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14, borderWidth: 1.5, borderColor: 'transparent' },
   form: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   input: { flex: 1, minWidth: 0, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 17 },

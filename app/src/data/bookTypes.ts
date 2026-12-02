@@ -16,8 +16,10 @@ export type BookLesson = {
   n: number;
   sound?: string; // phonetics of the introductory lessons, e.g. "Гласный [a]"
   reading?: string[]; // reading rules
+  drill?: string[]; // reading practice: words to read aloud, as in the book's «Упражнения в чтении»
   rules: Rule[];
   text: { title: string; lines: [string, string][] };
+  dialogue?: [string, string][]; // a short dialogue to learn, [French, Russian]
   exercises: Exercise[];
 };
 

@@ -6,16 +6,22 @@ export const BOOK_INTRO: BookLesson[] = [
   {
     n: 1, sound: 'Гласный [a]; согласные [r], [l], [f], [v], [k], [g], [t], [d], [s], [z]',
     reading: [
-      'th читается как [t]: Marthe.',
-      'Конечная e в словах не читается: madame, place.',
-      'Конечная l обычно читается: Pascal.',
+      '[a] — открытый гласный: рот раскрыт широко, язык лежит плоско, кончик у нижних зубов.',
+      '[l] мягче русского «л», но без смягчения; [r] — картавое, образуется у маленького язычка.',
+      '[f], [v], [k], [t], [s] произносятся энергичнее русских и не смягчаются перед гласными.',
+      'th читается как [t]: Marthe. Конечная e не читается: madame. Конечная l обычно читается: Pascal.',
       'c перед e, i, y читается [s], в остальных случаях [k]: place, carte.',
+      'Ударение во французском всегда на последнем слоге. Гласный под ударением перед конечными r, v, z, ʒ становится долгим: gare [ga:r].',
     ],
+    drill: ['la gare', 'la place', 'la carte', 'la salade', 'la cravate', 'madame', 'Pascal', 'Marthe', 'la cave', 'la page'],
     rules: [
       R('Порядок слов', 'Во французском предложении порядок прямой: сначала подлежащее, потом сказуемое, потом остальное.', [
         ['Marthe va à la gare.', 'Марта идёт на вокзал.'], ['Agathe parle à sa camarade.', 'Агата разговаривает с подругой.'],
       ]),
-      R('Артикль la', 'Перед существительным обычно стоит артикль, он показывает род и число. la — определённый артикль женского рода единственного числа.', [
+      R('Самостоятельные и служебные слова', 'Самостоятельные слова — существительное, глагол, прилагательное, наречие, числительное — сами бывают членами предложения. Служебные — артикль, предлог, союз, местоименные прилагательные — только помогают им.', [
+        ['la gare', 'вокзал (артикль + существительное)'], ['à la gare', 'на вокзал (предлог + артикль + существительное)'],
+      ]),
+      R('Артикль la', 'Артикль — служебное слово перед существительным: показывает род, число и определённость. la — определённый артикль женского рода единственного числа.', [
         ['la gare', 'вокзал'], ['la place', 'площадь'],
       ]),
       R('Когда артикля нет', 'Артикль не ставится, если перед словом стоит притяжательное прилагательное (sa — его, её, своя), и перед именами людей.', [
@@ -27,32 +33,32 @@ export const BOOK_INTRO: BookLesson[] = [
       lines: [['Marthe va à la gare.', 'Марта идёт на вокзал.'], ['Pascal va à la gare.', 'Паскаль идёт на вокзал.'], ['Agathe parle à sa camarade.', 'Агата разговаривает с подругой.'], ['Madame Arnal va à sa place.', 'Мадам Арналь идёт на своё место.']],
     },
     exercises: [
-      choose('Нужен ли артикль?', [
-        g('Marthe va à ___ gare.', 'la', ['—', 'sa la']),
-        g('Agathe parle à ___ camarade. (своей)', 'sa', ['la sa', 'la']),
-        g('___ parle à sa femme.', 'Pascal', ['La Pascal', 'Le Pascal']),
-        g('Madame Arnal va à ___ place. (на своё)', 'sa', ['la sa', 'le']),
+      choose('Разделите фразу на ритмические группы', [
+        g('Madame Arnal va à la gare.', 'Madame Arnal | va à la gare', ['Madame | Arnal va | à la gare', 'Madame Arnal va | à la gare']),
+        g('Agathe parle à sa camarade.', 'Agathe | parle à sa camarade', ['Agathe parle | à sa camarade', 'Agathe parle à | sa camarade']),
+        g('Pascal va à sa place.', 'Pascal | va à sa place', ['Pascal va | à sa place', 'Pascal va à | sa place']),
       ]),
-      choose('Как читается?', [
-        g('c в слове carte', '[к]', ['[с]', '[ч]']),
-        g('c в слове place', '[с]', ['[к]', '[ш]']),
-        g('th в слове Marthe', '[т]', ['[с]', '[ф]']),
-        g('Конечная e в слове salade', 'не читается', ['[э]', '[е]']),
-      ]),
-      order('Соберите фразу', [
-        ['Marthe va à la gare', 'Марта идёт на вокзал'],
-        ['Agathe parle à sa camarade', 'Агата разговаривает с подругой'],
-        ['Pascal parle à sa femme', 'Паскаль разговаривает с женой'],
+      choose('Долгий или краткий [a]?', [
+        g('la gare', 'долгий', ['краткий'], 'Под ударением перед конечным [r] гласный долгий'),
+        g('la cave', 'долгий', ['краткий'], 'Перед конечным [v] гласный долгий'),
+        g('la page', 'долгий', ['краткий'], 'Перед конечным [ʒ] гласный долгий'),
+        g('la place', 'краткий', ['долгий'], 'Перед [s] долготы нет'),
+        g('la salade', 'краткий', ['долгий'], 'Перед [d] долготы нет'),
+        g('la carte', 'краткий', ['долгий'], 'r не конечный звук: после него ещё [t]'),
       ]),
     ],
   },
   {
     n: 2, sound: 'Гласный [ɛ]; согласные [ʃ], [ʒ], [p], [b], [m], [n]',
     reading: [
-      'è, ê, ai и e перед двумя согласными читаются как открытое [ɛ]: mère, tête, veste.',
-      'ch читается [ʃ] (ш): chaise.',
-      'g перед e, i, y и буква j читаются [ʒ] (ж): beige.',
+      '[ɛ] — открытое «э»: рот приоткрыт, кончик языка у нижних зубов.',
+      'è, ê, ai и e перед двумя согласными или перед произносимой конечной согласной читаются [ɛ]: mère, tête, veste, belle.',
+      'ch читается [ʃ] (ш): chaise. g перед e, i, y и j читаются [ʒ] (ж): beige.',
+      '[p], [t], [k] произносятся без придыхания, [b], [d], [g] — звонко, в том числе на конце слова.',
+      'Слог открытый, если кончается гласным (ma-), закрытый — если согласным (ves-). Французы делят слова так, чтобы слоги были открытыми: ma-la-de.',
+      'Историческая долгота: ê и ai перед произносимой согласной звучат долго: tête, fête.',
     ],
+    drill: ['la mère', 'la tête', 'la veste', 'la chaise', 'beige', 'belle', 'la fête', 'la neige', 'la crème', 'la reine'],
     rules: [
       R('Ma, ta, sa и cette', 'Перед существительными женского рода: ma — моя, ta — твоя, sa — его, её, своя, cette — эта. Артикль с ними не ставится.', [
         ['ma mère', 'моя мать'], ['ta veste', 'твоя куртка'], ['cette salle', 'этот зал'],
@@ -60,49 +66,86 @@ export const BOOK_INTRO: BookLesson[] = [
       R('Глагол être', 'être — «быть». В 3-м лице единственного числа: elle est, il est. По-русски связка обычно опускается.', [
         ['Claire est malade.', 'Клер больна.'], ['La salle est claire.', 'Зал светлый.'],
       ]),
+      R('Глагол avoir в 3-м лице', 'elle a — «у неё есть». Также в выражении avoir mal à — «болеть (о части тела)».', [
+        ['Elle a mal à la tête.', 'У неё болит голова.'],
+      ]),
       R("Оборот c'est", "c'est — «это». В вопросе порядок меняется: est-ce ...?", [
         ["C'est Claire.", 'Это Клер.'], ['Est-ce Claire?', 'Это Клер?'],
       ]),
     ],
     text: {
       title: 'Клер',
-      lines: [["C'est Claire.", 'Это Клер.'], ['Claire est malade.', 'Клер больна.'], ['Sa mère est belle.', 'Её мать красивая.'], ['Marcel met sa veste beige.', 'Марсель надевает свою бежевую куртку.'], ['Cette salle est très claire.', 'Этот зал очень светлый.']],
+      lines: [["C'est Claire.", 'Это Клер.'], ['Claire est malade.', 'Клер больна.'], ['Elle a mal à la tête.', 'У неё болит голова.'], ['Sa mère est belle.', 'Её мать красивая.'], ['Marcel met sa veste beige.', 'Марсель надевает свою бежевую куртку.'], ['Cette salle est très claire.', 'Этот зал очень светлый.']],
     },
     exercises: [
-      choose('Ma, ta, sa или cette?', [
-        g('C\'est ___ mère. (моя)', 'ma', ['ta', 'sa']),
-        g('Marcel met ___ veste. (свою)', 'sa', ['ma', 'ta']),
-        g('___ salle est claire. (этот)', 'Cette', ['Sa', 'Ma']),
-        g('Marthe, c\'est ___ chaise? (твой)', 'ta', ['ma', 'sa']),
+      choose('Разделите фразу на ритмические группы', [
+        g('Marcel met sa veste beige.', 'Marcel | met sa veste beige', ['Marcel met | sa veste | beige', 'Marcel met sa | veste beige']),
+        g('Cette salle est très claire.', 'Cette salle | est très claire', ['Cette | salle est | très claire', 'Cette salle est | très | claire']),
+        g('Claire traverse la place.', 'Claire | traverse la place', ['Claire traverse | la place', 'Claire | traverse | la | place']),
       ]),
-      type('Вставьте est или c\'est', [
-        ['Claire ___ malade.', 'est'],
-        ['___ Claire.', "c'est"],
-        ['La table ___ belle.', 'est'],
-        ['___ ma mère.', "c'est"],
+      choose('Как здесь записан звук [ɛ]?', [
+        g('la mère', 'è', ['ê', 'ai']),
+        g('la tête', 'ê', ['è', 'e + две согласные']),
+        g('la veste', 'e + две согласные', ['è', 'ai']),
+        g('la chaise', 'ai', ['ê', 'è']),
+        g('belle', 'e + две согласные', ['ai', 'ê']),
       ]),
-      order('Соберите фразу', [
-        ['Claire est très malade', 'Клер очень больна'],
-        ['Marcel met sa veste beige', 'Марсель надевает свою бежевую куртку'],
-        ['Est-ce que Claire est malade', 'Клер больна?'],
+      choose('Как разделить на слоги?', [
+        g('malade', 'ma-la-de', ['mal-a-de', 'ma-lad-e']),
+        g('cabaret', 'ca-ba-ret', ['cab-a-ret', 'ca-bar-et']),
+        g('espèce', 'es-pè-ce', ['e-spè-ce', 'esp-è-ce']),
+        g('cavalcade', 'ca-val-ca-de', ['cav-al-cade', 'ca-va-lca-de']),
+      ]),
+      choose('Долгий или краткий гласный?', [
+        g('la mère', 'долгий', ['краткий'], 'Перед конечным [r]'),
+        g('la tête', 'долгий', ['краткий'], 'Историческая долгота: ê'),
+        g('la fête', 'долгий', ['краткий'], 'Историческая долгота: ê'),
+        g('la veste', 'краткий', ['долгий'], 'Перед [st] долготы нет'),
+        g('belle', 'краткий', ['долгий'], 'Перед [l] долготы нет'),
+      ]),
+      type('Ответьте утвердительно', [
+        ["Est-ce ta veste? — Oui, c'est ___ veste.", 'ma'],
+        ["Est-ce sa mère? — Oui, c'est ___ mère.", 'sa'],
+        ["Est-ce ma chaise? — Oui, c'est ___ chaise.", 'ta'],
+        ["Est-ce Claire? — Oui, ___ Claire.", "c'est"],
+      ]),
+      order('Составьте вопрос с est-ce', [
+        ['Est-ce ta table', 'Это твой стол?'],
+        ['Est-ce sa chaise', 'Это его стул?'],
+        ['Est-ce ma place', 'Это моё место?'],
+        ['Est-ce ta mère', 'Это твоя мать?'],
+        ['Est-ce sa femme', 'Это его жена?'],
+      ]),
+      order('Переведите', [
+        ["C'est ma table", 'Это мой стол'],
+        ['Adèle va à sa place', 'Адель идёт на своё место'],
+        ['Claire parle à sa mère', 'Клер разговаривает со своей матерью'],
+        ['Marthe traverse la place', 'Марта переходит площадь'],
+        ['Adèle est malade', 'Адель больна'],
+        ['Elle a mal à la tête', 'У неё болит голова'],
+        ['Cette femme est très belle', 'Эта женщина очень красивая'],
+        ['Sa veste est beige', 'Его куртка бежевая'],
       ]),
     ],
   },
   {
     n: 3, sound: 'Гласный [e]',
     reading: [
-      'é, а также -er, -ez и -et на конце слова читаются как закрытое [e]: répéter, assez, et.',
+      '[e] — закрытое «э»: губы растянуты, рот почти закрыт, язык у нижних зубов.',
+      'é, а также -er, -ez на конце слова и союз et читаются [e]: répéter, assez, et.',
       'Конечные s, z и t обычно не читаются: les, chez, part.',
-      'c на конце после согласной или гласной читается [k]: avec.',
+      'c на конце после согласной или чистой гласной читается [k]: avec, parc.',
+      'Связывание: конечная s перед гласной звучит как [z]: les_élèves.',
     ],
+    drill: ['répéter', 'préparer', 'assez', 'chez', 'les élèves', 'mes amis', 'après', 'très', 'avec', 'elle part', 'le café', 'la clé'],
     rules: [
-      R('Глаголы I группы', 'Самая большая группа: глаголы на -er (parler, fermer). Окончания: il, elle — -e; ils, elles — -ent (не читается).', [
+      R('Глаголы I группы', 'Все глаголы делятся на три группы. Самая большая — I группа: глаголы на -er (parler, fermer). Окончания: il, elle — -e; ils, elles — -ent (не читается).', [
         ['elle parle', 'она говорит'], ['elles parlent', 'они говорят'],
       ]),
       R('Повелительное наклонение', 'Просьба или приказ: обращение на «ты» — окончание -e, на «вы» — -ez.', [
         ['Répète!', 'Повтори!'], ['Répétez!', 'Повторите!'],
       ]),
-      R('Множественное число', 'Большинство существительных получают на конце -s, которое не читается. Артикль les — для обоих родов.', [
+      R('Множественное число', 'Большинство существительных получают на конце -s, которое не читается. Во множественном числе: les, mes, tes, ses, ces — для обоих родов.', [
         ['la place — les places', 'площадь — площади'], ['ma chaise — mes chaises', 'мой стул — мои стулья'],
       ]),
       R('Chez', 'chez употребляется только с людьми: «к кому-то» или «у кого-то».', [
@@ -111,26 +154,46 @@ export const BOOK_INTRO: BookLesson[] = [
     ],
     text: {
       title: 'Тереза',
-      lines: [['Thérèse va chez sa mère.', 'Тереза идёт к своей матери.'], ['Sa mère part.', 'Её мать уезжает.'], ['Thérèse part avec sa mère.', 'Тереза уезжает с матерью.'], ['Les élèves répètent les verbes.', 'Ученики повторяют глаголы.']],
+      lines: [['Thérèse va chez sa mère.', 'Тереза идёт к своей матери.'], ['Sa mère part.', 'Её мать уезжает.'], ['Elle va à Rennes.', 'Она едет в Ренн.'], ['Thérèse part avec sa mère.', 'Тереза уезжает с матерью.'], ['Les élèves répètent les verbes.', 'Ученики повторяют глаголы.']],
     },
     exercises: [
-      choose('Выберите форму глагола', [
-        g('Elle ___ la salle. (закрывает)', 'ferme', ['ferment', 'fermez']),
-        g('Elles ___ la salle. (закрывают)', 'ferment', ['ferme', 'fermez']),
-        g('Thérèse, ___ ! (повтори)', 'répète', ['répétez', 'répètent']),
-        g('Marcel et Adèle, ___ ! (повторите)', 'répétez', ['répète', 'répètent']),
-        g('Elle ___ sa place. (ищет)', 'cherche', ['cherchent', 'cherchez']),
+      choose('Разделите фразу на ритмические группы', [
+        g('Les élèves répètent les verbes.', 'Les élèves | répètent les verbes', ['Les | élèves répètent | les verbes', 'Les élèves répètent | les | verbes']),
+        g('Thérèse va chez sa mère.', 'Thérèse | va chez sa mère', ['Thérèse va | chez sa | mère', 'Thérèse va chez | sa mère']),
+      ]),
+      choose('Как здесь записан звук [e]?', [
+        g('répéter (первый слог)', 'é', ['-er', '-ez']),
+        g('assez', '-ez', ['é', '-er']),
+        g('préparer (последний слог)', '-er', ['é', '-ez']),
+        g('et', 'et', ['é', '-er']),
+      ]),
+      choose('[e] или [ɛ]?', [
+        g('répète — последний гласный', '[ɛ]', ['[e]'], 'è — открытый звук'),
+        g('répéter — последний гласный', '[e]', ['[ɛ]'], '-er на конце — закрытый'),
+        g('chercher — первый гласный', '[ɛ]', ['[e]'], 'e перед двумя согласными — открытый'),
+        g('année — последний гласный', '[e]', ['[ɛ]'], 'é — закрытый'),
+        g('appelle — второй гласный', '[ɛ]', ['[e]'], 'e перед ll — открытый'),
+      ]),
+      type('Напишите глагол в инфинитиве', [
+        ['elle cherche → ___', 'chercher'], ['elle reste → ___', 'rester'], ['elle marche → ___', 'marcher'], ['elle répète → ___', 'répéter'], ['elle prépare → ___', 'préparer'],
+      ]),
+      type('Напишите «она» и «они»', [
+        ['parler → elle ___', 'parle'], ['parler → elles ___', 'parlent'], ['chercher → elle ___', 'cherche'], ['chercher → elles ___', 'cherchent'], ['aimer → elles ___', 'aiment'],
+      ]),
+      type('Повелительное наклонение', [
+        ['parler → (ты) ___ !', 'parle'], ['parler → (вы) ___ !', 'parlez'], ['fermer → (ты) ___ !', 'ferme'], ['fermer → (вы) ___ !', 'fermez'], ['marcher → (вы) ___ !', 'marchez'],
       ]),
       type('Поставьте во множественное число', [
-        ['la gare → ___', 'les gares'],
-        ['ma chaise → ___', 'mes chaises'],
-        ['sa camarade → ___', 'ses camarades'],
-        ['cette place → ___', 'ces places'],
+        ['la gare → ___', 'les gares'], ['sa table → ___', 'ses tables'], ['ma chaise → ___', 'mes chaises'], ['ta camarade → ___', 'tes camarades'], ['cette place → ___', 'ces places'], ['la salle → ___', 'les salles'],
       ]),
-      order('Соберите фразу', [
-        ['Thérèse va chez sa mère', 'Тереза идёт к своей матери'],
-        ['Les élèves répètent après Adèle', 'Ученики повторяют за Адель'],
-        ['Elle part avec sa mère', 'Она уезжает с матерью'],
+      order('Переведите', [
+        ['Marthe parle à ses élèves', 'Марта разговаривает со своими учениками'],
+        ['Adèle parlez à cette femme', 'Адель, поговорите с этой женщиной'],
+        ['Thérèse part chez sa mère', 'Тереза уезжает к своей матери'],
+        ['Marcel part avec sa femme', 'Марсель уезжает со своей женой'],
+        ['Thérèse reste avec Claire', 'Тереза, останься с Клер'],
+        ['Adèle et Marthe cherchent Thérèse', 'Адель и Марта ищут Терезу'],
+        ['Elle cherche sa place', 'Она ищет своё место'],
       ]),
     ],
   },
