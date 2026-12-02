@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { reschedule } from './src/notify';
 import { TIPS, TipOverlay } from './src/onboarding';
 import { AccountScreen } from './src/screens/Account';
+import { GrammarScreen } from './src/screens/Grammar';
 import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
 import { SetsScreen } from './src/screens/Sets';
@@ -17,14 +18,15 @@ import { PaywallScreen } from './src/screens/Paywall';
 import { StoreProvider, useStore } from './src/store';
 import { shadow, useColors } from './src/theme';
 
-type Tab = 'study' | 'sets' | 'book';
+type Tab = 'study' | 'sets' | 'book' | 'grammar';
 // Progress opens from the day's progress on the cards screen; it has no tab of its own.
 type Screen = Tab | 'progress' | 'import' | 'account';
 
-const TABS: { id: Tab; label: string; icon: 'layers' | 'albums' | 'library' }[] = [
+const TABS: { id: Tab; label: string; icon: 'layers' | 'albums' | 'library' | 'book' }[] = [
   { id: 'study', label: 'Учить', icon: 'layers' },
   { id: 'sets', label: 'Наборы', icon: 'albums' },
   { id: 'book', label: 'Учебник', icon: 'library' },
+  { id: 'grammar', label: 'Грамматика', icon: 'book' },
 ];
 
 export default function App() {
@@ -117,6 +119,10 @@ function Main() {
       {/* The textbook stays mounted so an open lesson or test survives switching tabs. */}
       <View style={[styles.main, screen !== 'book' && styles.hidden]}>
         <BookScreen active={screen === 'book'} />
+      </View>
+      {/* Grammar stays mounted so the open topic and its answers survive switching tabs. */}
+      <View style={[styles.main, screen !== 'grammar' && styles.hidden]}>
+        <GrammarScreen active={screen === 'grammar'} />
       </View>
     </>
   );

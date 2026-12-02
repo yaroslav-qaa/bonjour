@@ -54,6 +54,15 @@ export const TIPS: Record<string, Tip> = {
     ],
     button: 'Понятно',
   },
+  grammar: {
+    title: 'Грамматика',
+    points: [
+      { icon: 'book-outline', text: 'Правила с таблицами и примерами' },
+      { icon: 'volume-medium-outline', text: 'Нажмите на пример, чтобы услышать' },
+      { icon: 'checkmark-circle-outline', text: 'Проверь себя в конце темы' },
+    ],
+    button: 'Понятно',
+  },
 };
 
 export function TipOverlay({ id, onDone }: { id: string; onDone: () => void }) {
