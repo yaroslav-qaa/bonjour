@@ -11,7 +11,7 @@ import { FullText, UnlockCard } from './FullText';
 import { hasFullText, useFullText } from '../bookFull';
 
 type Part = 'rules' | 'words' | 'practice' | 'test';
-type View_ = { kind: 'list' } | { kind: 'page'; n: number; part: Part } | { kind: 'test'; test: TestDef; back: View_ };
+type View_ = { kind: 'list' } | { kind: 'intro' } | { kind: 'page'; n: number; part: Part } | { kind: 'test'; test: TestDef; back: View_ };
 
 /** «Учебник»: contents of the textbook, one page per lesson, and the lesson tests. */
 export function BookScreen({ active }: { active: boolean }) {
@@ -25,6 +25,8 @@ export function BookScreen({ active }: { active: boolean }) {
     const back = view.back;
     return <TestsScreen key={view.test.id} active={active} initial={view.test} backLabel={back.kind === 'page' ? 'Урок ' + back.n : 'Учебник'} onExit={() => setView(back)} />;
   }
+
+  if (view.kind === 'intro') return <IntroPage onBack={() => setView({ kind: 'list' })} />;
 
   if (view.kind === 'page') {
     const page = PAGES.find((p) => p.lesson.n === view.n)!;
@@ -45,6 +47,21 @@ export function BookScreen({ active }: { active: boolean }) {
     <ScrollView contentContainerStyle={styles.wrap}>
       <Header title="Учебник" subtitle={`${done} / ${PAGES.length}`} />
       <Text style={{ color: c.muted, fontSize: 14 }}>По учебнику Поповой и Казаковой</Text>
+      <SectionTitle>Введение</SectionTitle>
+      <Card style={{ paddingVertical: 4 }}>
+        <Pressable onPress={() => setView({ kind: 'intro' })} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+          <View style={styles.row}>
+            <View style={[styles.badge, { backgroundColor: c.soft }]}>
+              <Ionicons name="book-outline" size={18} color={c.accent} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={[styles.rowTitle, { color: c.ink }]} numberOfLines={1}>Фонетический строй языка</Text>
+              <Text style={{ color: c.muted, fontSize: 13, marginTop: 2 }} numberOfLines={1}>Предисловие, алфавит, транскрипция, правила чтения</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.muted} />
+          </View>
+        </Pressable>
+      </Card>
       {CONTENTS.map((s) => (
         <View key={s.title}>
           <SectionTitle>{s.title}</SectionTitle>
@@ -87,6 +104,22 @@ function Speak({ fr, size = 18 }: { fr: string; size?: number }) {
     <Pressable onPress={() => sayFrench(fr)} hitSlop={8} accessibilityLabel="Произнести" style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
       <Ionicons name="volume-high-outline" size={size} color={c.accent} />
     </Pressable>
+  );
+}
+
+/** The book's introduction (preface, alphabet, transcription, phonetics), shipped only in the sealed full text. */
+function IntroPage({ onBack }: { onBack: () => void }) {
+  const c = useColors();
+  const full = useFullText(0);
+  return (
+    <ScrollView contentContainerStyle={styles.wrap}>
+      <BackLink label="Учебник" onPress={onBack} />
+      <View>
+        <Text style={{ color: c.accent, fontSize: 14, fontWeight: '700' }}>Введение</Text>
+        <Text style={[styles.h1, { color: c.ink }]} accessibilityRole="header">Фонетический строй французского языка</Text>
+      </View>
+      {full.blocks ? <FullText blocks={full.blocks} /> : full.ready ? <UnlockCard /> : null}
+    </ScrollView>
   );
 }
 
