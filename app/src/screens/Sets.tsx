@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ask } from '../dialog';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TOPICS } from '../data/presets';
-import { LEARNED_AT, step, type CardSet, type StudyCard } from '../logic';
+import { examGrade, LEARNED_AT, step, type CardSet, type StudyCard } from '../logic';
 import { useState } from 'react';
 import { HARD_SET, useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Bar, Card, Header, IconTile, Row, SectionTitle, Toggle, type IconName } from '../ui';
 import type { Review } from './Study';
+import { Exam } from './Exam';
 import { SetEditor } from './SetEditor';
 import { ListenBar, ListenButton, useListen } from '../listen';
 
@@ -36,6 +37,7 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   const [open, setOpen] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [hardOpen, setHardOpen] = useState(false);
+  const [exam, setExam] = useState<string | null>(null);
   const listen = useListen();
   // Play/stop toggle: reads the words aloud, French then Russian.
   const play = (id: string, title: string, cards: { fr: string; ru: string }[]) =>
@@ -66,19 +68,23 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     const hard = s.id === HARD_SET;
     const on = hard ? state.hardOn : !off.has(s.id);
     const k = s.cards.filter(learned).length;
+    const ex = s.custom ? state.exams[s.id] : undefined;
+    const grade = ex ? examGrade(ex.right, ex.total) : 0;
     return (
       <Row
         key={s.id}
         first={i === 0}
         title={s.title}
         sub={[s.level, `${k} / ${s.cards.length}`].filter(Boolean).join(' · ')}
+        onPress={() => (hard ? setHardOpen(true) : setEditing(s.id))}
         right={
           <View style={styles.rowRight}>
-            {s.cards.length ? <ListenButton playing={playing('set:' + s.id)} title={s.title} onPress={() => play('set:' + s.id, s.title, s.cards)} /> : null}
-            {s.custom || hard ? (
-              <Pressable accessibilityLabel={'Изменить набор ' + s.title} onPress={() => (hard ? setHardOpen(true) : setEditing(s.id))} hitSlop={8} style={styles.icon}>
-                <Ionicons name="create-outline" size={20} color={c.accent} />
-              </Pressable>
+            {ex ? (
+              <View style={[styles.grade, { backgroundColor: grade >= 4 ? c.okBg : grade === 3 ? c.chip : c.dangerBg }]}
+                accessibilityLabel={`Оценка за экзамен ${grade}, ${ex.right} из ${ex.total}`}>
+                <Ionicons name="school-outline" size={13} color={grade >= 4 ? c.ok : grade === 3 ? c.ink : c.danger} />
+                <Text style={{ color: grade >= 4 ? c.ok : grade === 3 ? c.ink : c.danger, fontWeight: '800', fontSize: 14 }}>{grade}</Text>
+              </View>
             ) : null}
             {k ? (
               <Pressable accessibilityLabel="Повторить выученные слова набора" hitSlop={8} style={styles.icon}
@@ -93,7 +99,13 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
     );
   };
 
-  if (editing) return <SetEditor id={editing} onClose={() => setEditing(null)} listen={{ bar, play, playing }} />;
+  if (exam) {
+    const own = state.custom.find((x) => x.id === exam);
+    if (own) return <Exam setId={own.id} title={own.title} cards={own.cards} onClose={() => setExam(null)} />;
+  }
+  if (editing) {
+    return <SetEditor id={editing} onClose={() => setEditing(null)} listen={{ bar, play, playing }} back={open ?? 'Наборы'} onExam={() => { listen.stop(); setExam(editing); }} />;
+  }
 
   // "Трудные слова": the words moved there from the cards; each can go back to its own set.
   const hardSet = sets.find((s) => s.id === HARD_SET);
@@ -136,7 +148,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
           title={group.topic}
           subtitle={`${onCount} / ${group.sets.length}`}
           right={<View style={styles.rowRight}>
-            <ListenButton playing={playing('topic:' + group.topic)} title={group.topic} onPress={() => play('topic:' + group.topic, group.topic, folderCards(group))} />
             <Toggle value={allOn} onChange={(v) => { setEnabled(group.sets.map((s) => s.id), v); if (group.sets.some((s) => s.id === HARD_SET)) setHardOn(v); }} label={'Вся тема ' + group.topic} />
           </View>}
         />
@@ -227,5 +238,6 @@ const styles = StyleSheet.create({
   list: { paddingVertical: 2 },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   icon: { padding: 4 },
+  grade: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 999 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
 });

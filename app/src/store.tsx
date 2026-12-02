@@ -5,7 +5,7 @@ import { PRESETS } from './data/presets';
 import { fetchVoices } from './voices';
 import {
   answer as nextStep, keyOf, mergeSync, moveProgress, step, trackDay,
-  type Card, type CardSet, type Days, type Plan, type Profile, type Progress, type StudyCard, type SyncData,
+  type Card, type CardSet, type Days, type ExamScore, type Plan, type Profile, type Progress, type StudyCard, type SyncData,
 } from './logic';
 import { authError, supabase } from './supabase';
 
@@ -26,6 +26,7 @@ export type State = {
   focus: string[]; // topics from the plan; their new words come first
   hard: string[]; // keys of words moved to "Трудные слова": left out of learning unless hardOn
   hardOn: boolean;
+  exams: Record<string, ExamScore>; // last exam result per own set
   deleted: string[]; // own sets deleted here, so sync doesn't bring them back
   resetAt: number; // when progress was last reset
   settingsAt: number; // when settings last changed; the newer copy wins on sync
@@ -45,6 +46,7 @@ const initial: State = {
   focus: [],
   hard: [],
   hardOn: false,
+  exams: {},
   deleted: [],
   resetAt: 0,
   settingsAt: 0,
@@ -72,6 +74,8 @@ type Store = {
   /** Move a word to "Трудные слова" (out of learning for now), or back. */
   setHard: (c: Card, hard: boolean) => void;
   setHardOn: (on: boolean) => void;
+  /** Save an exam of an own set; the missed words go back to learning (and the set is switched on). */
+  saveExam: (setId: string, right: number, total: number, missed: Card[]) => void;
   setGoal: (n: number) => void;
   setReminders: (r: Reminders) => void;
   resetProgress: () => void;
@@ -92,7 +96,7 @@ export const HARD_SET = 'hard';
 function toSync(s: State): SyncData {
   return {
     progress: s.progress, days: s.days, custom: s.custom, deleted: s.deleted, resetAt: s.resetAt,
-    settings: { dir: s.dir, disabled: s.disabled, goal: s.goal, reminders: s.reminders, profile: s.profile, focus: s.focus, hard: s.hard, hardOn: s.hardOn },
+    settings: { dir: s.dir, disabled: s.disabled, goal: s.goal, reminders: s.reminders, profile: s.profile, focus: s.focus, hard: s.hard, hardOn: s.hardOn, exams: s.exams },
     settingsAt: s.settingsAt,
   };
 }
@@ -272,6 +276,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { ...s, progress: { ...s.progress, [keyOf(c)]: p }, days: trackDay(s.days, before, p.b, new Date(now)) };
     });
   }, []);
+  const saveExam = useCallback((setId: string, right: number, total: number, missed: Card[]) => {
+    setState((s) => {
+      const now = Date.now();
+      let { progress, days } = s;
+      if (missed.length) {
+        progress = { ...progress };
+        for (const c of missed) {
+          days = trackDay(days, step(progress, c), 0, new Date(now));
+          progress[keyOf(c)] = { b: 0, t: now };
+        }
+      }
+      const disabled = missed.length ? s.disabled.filter((x) => x !== setId) : s.disabled;
+      return settings({ ...s, progress, days }, { exams: { ...s.exams, [setId]: { right, total, at: now } }, disabled });
+    });
+  }, []);
   const addSet = useCallback((title: string, cards: Card[]) => {
     const set: CardSet = { id: 'c' + Date.now(), title: title.trim() || 'Мой набор', topic: 'Мои наборы', level: '', custom: true, cards };
     setState((s) => ({ ...s, custom: [...s.custom, set] }));
@@ -308,11 +327,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Store>(
     () => ({
       ready, state, sets, enabledCards, allCards, account, sync,
-      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, setGoal, setReminders, resetProgress, markSeen, resetTips,
+      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, saveExam, setGoal, setReminders, resetProgress, markSeen, resetTips,
       applyPlan, setOnboarded, signUp, signIn, signOut, deleteAccount, syncNow,
     }),
     [ready, state, sets, enabledCards, allCards, account, sync,
-      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, setGoal, setReminders, resetProgress, markSeen, resetTips,
+      setDir, setEnabled, answer, addSet, deleteSet, updateSet, setHard, setHardOn, saveExam, setGoal, setReminders, resetProgress, markSeen, resetTips,
       applyPlan, setOnboarded, signUp, signIn, signOut, deleteAccount, syncNow],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

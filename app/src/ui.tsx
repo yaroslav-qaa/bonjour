@@ -140,7 +140,11 @@ export function Row({
         <Text style={[styles.rowTitle, { color: danger ? c.danger : c.ink }]} numberOfLines={2}>{title}</Text>
         {sub ? <Text style={[styles.rowSub, { color: c.muted }]} numberOfLines={2}>{sub}</Text> : null}
       </View>
-      {right}
+      {right && onPress ? (
+        // Taps on the controls on the right (switches, buttons) must not also open the row.
+        <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+          {...(Platform.OS === 'web' ? { onClick: (e: { stopPropagation: () => void }) => e.stopPropagation() } : null)}>{right}</View>
+      ) : right}
       {chevron ? <Ionicons name="chevron-forward" size={18} color={c.muted} /> : null}
     </View>
   );

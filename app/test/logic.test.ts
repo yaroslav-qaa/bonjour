@@ -160,3 +160,24 @@ test('own sets: the later edit wins in sync, and edited words keep their progres
   assert.deepEqual(cleanCard({ fr: 'La pomme', ru: 'Яблоко', say: ' ', note: '' }), { fr: 'La pomme', ru: 'Яблоко' });
   assert.equal(cleanCard({ fr: 'La pomme', ru: ' ' }), null);
 });
+
+test('saidRight: speech recognition matches', async () => {
+  const { saidRight } = await import('../src/logic.ts');
+  assert.equal(saidRight('Le grenier', ['le grenier']), true);
+  assert.equal(saidRight('Le grenier', ['grenier']), true); // article not heard
+  assert.equal(saidRight('Enchanté(e)', ['enchantée']), true);
+  assert.equal(saidRight('La banque / La poste', ['la poste']), true);
+  assert.equal(saidRight('Bonjour', ['bon jour', 'bonjour à tous']), true);
+  assert.equal(saidRight("L'horaire", ['lorraine']), false);
+  assert.equal(saidRight('Je', ['jeu', 'je']), true);
+  assert.equal(saidRight('Je', ['jeu']), false);
+  assert.equal(saidRight('Le grenier', []), false);
+  assert.equal(saidRight('Aujourd’hui', ["aujourd'hui"]), true);
+  assert.equal(saidRight('Le restaurant', ['le restaurent']), true); // one slip in a long word
+  assert.equal(saidRight('La cave', ['la cage']), false); // a different word
+});
+
+test('examGrade', async () => {
+  const { examGrade } = await import('../src/logic.ts');
+  assert.deepEqual([examGrade(10, 10), examGrade(8, 10), examGrade(5, 10), examGrade(4, 10), examGrade(0, 0)], [5, 4, 3, 2, 2]);
+});

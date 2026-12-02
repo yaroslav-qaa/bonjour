@@ -270,7 +270,15 @@ export type Settings = {
   focus: string[];
   hard?: string[]; // keys of words moved to "Трудные слова" (left out of learning)
   hardOn?: boolean; // learn the hard words too
+  exams?: Record<string, ExamScore>; // last exam per own set
 };
+export type ExamScore = { right: number; total: number; at: number };
+
+/** School grade 2-5 for an exam score. */
+export function examGrade(right: number, total: number): number {
+  const r = total ? right / total : 0;
+  return r >= 0.9 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : 2;
+}
 export type SyncData = {
   progress: Progress;
   days: Days;
@@ -324,4 +332,37 @@ export function moveProgress(progress: Progress, from: Card, to: Card, now: numb
   const p = progress[a];
   if (a === b || !p || progress[b]) return progress;
   return { ...progress, [b]: { b: p.b, t: Math.max(p.t, now - 1) } };
+}
+
+// ---- Exam: was the word said right? ----
+
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0];
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const t = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = t;
+    }
+  }
+  return d[b.length];
+}
+
+/**
+ * Compare what speech recognition heard (its alternatives) with the French word.
+ * Accents, case and punctuation don't matter; a small slip in a longer word is forgiven.
+ */
+export function saidRight(expected: string, heard: string[]): boolean {
+  const want = [...new Set(accepted(expected).map((x) => norm(x)).filter(Boolean))];
+  for (const h of heard.map((x) => norm(x)).filter(Boolean)) {
+    for (const w of want) {
+      if (h === w || (' ' + h + ' ').includes(' ' + w + ' ')) return true;
+      const noArt = (s: string) => s.replace(/^(le|la|les|l'|un|une|des|du|de la|de l') ?/, '');
+      if (noArt(h) === noArt(w) && noArt(w).length >= 3) return true;
+      if (w.length >= 8 && editDistance(h, w) <= Math.floor(w.length / 8)) return true; // one slip per 8 letters
+    }
+  }
+  return false;
 }

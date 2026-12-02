@@ -4,20 +4,28 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ask, tell } from '../dialog';
 import { fillWord, importConfigured } from '../importApi';
-import { cleanCard, keyOf, LEARNED_AT, plural, step, type Card } from '../logic';
+import { PRESETS } from '../data/presets';
+import { cleanCard, examGrade, keyOf, LEARNED_AT, plural, step, type Card } from '../logic';
 import { ListenButton } from '../listen';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Button, Card as Box, SectionTitle } from '../ui';
 
-/** Edit one of the person's own sets (made from a photo or file): rename it, change, delete and add words. */
 type Listen = { bar: ReactNode; play: (id: string, title: string, cards: Card[]) => void; playing: (id: string) => boolean };
 
-export function SetEditor({ id, onClose, listen }: { id: string; onClose: () => void; listen?: Listen }) {
-  const { state, updateSet, deleteSet } = useStore();
+/**
+ * One set opened from the list: its words with sound, play all, and "Трудные слова" per word.
+ * The person's own sets (from a photo or file) can also be renamed, edited and taken as an exam.
+ */
+export function SetEditor({ id, onClose, listen, back, onExam }: { id: string; onClose: () => void; listen?: Listen; back: string; onExam?: () => void }) {
+  const { state, updateSet, deleteSet, setHard } = useStore();
   const c = useColors();
-  const set = state.custom.find((s) => s.id === id);
+  const own = state.custom.find((s) => s.id === id);
+  const set = own ?? PRESETS.find((s) => s.id === id);
+  const editable = !!own;
+  const hard = new Set(state.hard);
+  const exam = editable ? state.exams[id] : undefined;
   const [title, setTitle] = useState(set?.title ?? '');
   const [editing, setEditing] = useState<number | 'new' | null>(null);
 
@@ -49,8 +57,8 @@ export function SetEditor({ id, onClose, listen }: { id: string; onClose: () => 
 
   return (
     <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-      <BackLink label="Мои наборы" onPress={() => { saveTitle(); onClose(); }} />
-      <TextInput
+      <BackLink label={back} onPress={() => { if (editable) saveTitle(); onClose(); }} />
+      {editable ? <TextInput
         value={title}
         onChangeText={setTitle}
         onBlur={saveTitle}
@@ -60,41 +68,60 @@ export function SetEditor({ id, onClose, listen }: { id: string; onClose: () => 
         placeholderTextColor={c.muted}
         accessibilityLabel="Название набора"
         style={[styles.title, { color: c.ink, borderBottomColor: c.line }]}
-      />
+      /> : <Text style={[styles.title, { color: c.ink, borderBottomColor: c.line }]} accessibilityRole="header">{set.title}</Text>}
       <View style={styles.countRow}>
-        <Text style={{ color: c.muted, fontSize: 15, flex: 1 }}>{plural(set.cards.length, 'слово', 'слова', 'слов')}</Text>
+        <Text style={{ color: c.muted, fontSize: 15, flex: 1 }}>{[set.level, plural(set.cards.length, 'слово', 'слова', 'слов')].filter(Boolean).join(' · ')}</Text>
         {listen && set.cards.length ? (
           <ListenButton playing={listen.playing('set:' + id)} title={set.title} onPress={() => listen.play('set:' + id, set.title, set.cards)} />
         ) : null}
       </View>
       {listen?.bar}
+      {editable && onExam && set.cards.length ? (
+        <Pressable accessibilityRole="button" onPress={onExam}
+          style={({ pressed }) => [styles.exam, shadow, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.8 : 1 }]}>
+          <View style={[styles.examIcon, { backgroundColor: c.soft }]}><Ionicons name="school-outline" size={22} color={c.accent} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.ink, fontSize: 17, fontWeight: '700' }}>Экзамен</Text>
+            <Text style={{ color: c.muted, fontSize: 14 }}>
+              {exam ? `Последний: оценка ${examGrade(exam.right, exam.total)} · ${exam.right} / ${exam.total}` : 'Произнести и написать каждое слово'}
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={c.muted} />
+        </Pressable>
+      ) : null}
 
-      <Pressable accessibilityRole="button" onPress={() => setEditing('new')}
+      {editable ? <Pressable accessibilityRole="button" onPress={() => setEditing('new')}
         style={({ pressed }) => [styles.add, { borderColor: c.accent, backgroundColor: pressed ? c.soft : c.surface }]}>
         <Ionicons name="add" size={22} color={c.accent} />
         <Text style={{ color: c.accent, fontSize: 16, fontWeight: '700' }}>Добавить слово</Text>
-      </Pressable>
+      </Pressable> : null}
 
       <SectionTitle>Слова</SectionTitle>
       <Box style={{ paddingVertical: 2 }}>
         {set.cards.length ? set.cards.map((w, i) => {
           const learned = step(state.progress, w) >= LEARNED_AT;
+          const isHard = hard.has(keyOf(w));
           return (
             <View key={keyOf(w) + i} style={[styles.word, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
-              <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => setEditing(i)} accessibilityRole="button" accessibilityLabel={'Изменить ' + w.fr}>
+              <Pressable style={{ flex: 1, minWidth: 0 }} onPress={editable ? () => setEditing(i) : undefined} disabled={!editable}
+                accessibilityRole={editable ? 'button' : undefined} accessibilityLabel={editable ? 'Изменить ' + w.fr : undefined}>
                 <View style={styles.frRow}>
                   <Text style={[styles.fr, { color: c.ink }]} numberOfLines={2}>{w.fr}</Text>
-                  {learned ? <Ionicons name="checkmark-circle" size={16} color={c.accent} /> : null}
+                  {learned ? <Ionicons name="checkmark-circle" size={16} color={c.ok} accessibilityLabel="Выучено" /> : null}
                 </View>
                 <Text style={{ color: c.muted, fontSize: 14 }} numberOfLines={2}>{w.ru}</Text>
                 {w.say ? <Text style={{ color: c.accent, fontSize: 13 }} numberOfLines={1}>{w.say}</Text> : null}
+                {isHard ? <Text style={{ color: c.muted, fontSize: 12, fontWeight: '600' }}>В трудных словах</Text> : null}
               </Pressable>
               <Pressable onPress={() => sayFrench(w.fr)} accessibilityLabel={'Произнести ' + w.fr} hitSlop={6} style={styles.icon}>
                 <Ionicons name="volume-medium-outline" size={20} color={c.accent} />
               </Pressable>
-              <Pressable onPress={() => removeWord(i)} accessibilityLabel={'Удалить ' + w.fr} hitSlop={6} style={styles.icon}>
-                <Ionicons name="trash-outline" size={19} color={c.muted} />
+              <Pressable onPress={() => setHard(w, !isHard)} accessibilityLabel={(isHard ? 'Вернуть из трудных ' : 'В трудные слова ') + w.fr} hitSlop={6} style={styles.icon}>
+                <Ionicons name={isHard ? 'bookmark' : 'bookmark-outline'} size={19} color={isHard ? c.accent : c.muted} />
               </Pressable>
+              {editable ? <Pressable onPress={() => removeWord(i)} accessibilityLabel={'Удалить ' + w.fr} hitSlop={6} style={styles.icon}>
+                <Ionicons name="trash-outline" size={19} color={c.muted} />
+              </Pressable> : null}
             </View>
           );
         }) : (
@@ -102,7 +129,7 @@ export function SetEditor({ id, onClose, listen }: { id: string; onClose: () => 
         )}
       </Box>
 
-      <Button title="Удалить набор" kind="text" icon="trash-outline" onPress={removeSet} style={{ marginTop: 18, alignSelf: 'center' }} />
+      {editable ? <Button title="Удалить набор" kind="text" icon="trash-outline" onPress={removeSet} style={{ marginTop: 18, alignSelf: 'center' }} /> : null}
 
       {editing !== null ? (
         <WordSheet
@@ -192,6 +219,8 @@ function WordSheet({ word, taken, onSave, onDelete, onClose }: {
 const styles = StyleSheet.create({
   wrap: { padding: 16, paddingBottom: 40 },
   title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 8 },
+  exam: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, padding: 14, marginTop: 14 },
+  examIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   countRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   add: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 16, paddingVertical: 14, marginTop: 18 },
   word: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 12 },
