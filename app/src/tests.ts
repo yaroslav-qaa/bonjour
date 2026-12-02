@@ -88,6 +88,14 @@ function grammarItem(l: Lesson, q: Question, rnd: () => number): Item {
   return { kind: 'grammar', lesson: l.n, prompt: q.q, answer: q.a, options: shuffle([q.a, ...q.w], rnd), hint: q.hint, say: filled(q.q, q.a) };
 }
 
+/** Every French text a test can read aloud (words and filled-in grammar lines), for the recordings. */
+export function spokenTexts(): string[] {
+  return LESSONS.flatMap((l) => [
+    ...l.words.map((w) => w[0]),
+    ...l.grammar.map((q) => filled(q.q, q.a)).filter((x): x is string => !!x),
+  ]);
+}
+
 /** One run of a test: a lesson gives its words (both directions) and all its grammar; a review mixes all its lessons. */
 export function buildTest(t: TestDef, rnd: () => number = Math.random): Item[] {
   const lessons = LESSONS.filter((l) => t.lessons.includes(l.n));

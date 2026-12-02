@@ -366,3 +366,59 @@ export function saidRight(expected: string, heard: string[]): boolean {
   }
   return false;
 }
+
+// ---- Exam: where is the writing wrong? ----
+
+export type Seg = { t: string; ok: boolean };
+
+function segs(s: string, flags: boolean[]): Seg[] {
+  const out: Seg[] = [];
+  [...s].forEach((ch, i) => {
+    const last = out[out.length - 1];
+    if (last && last.ok === flags[i]) last.t += ch;
+    else out.push({ t: ch, ok: flags[i] });
+  });
+  return out;
+}
+
+/**
+ * Letter-by-letter comparison of the typed word with the right one (case ignored, accents count):
+ * want = the right spelling with the letters the student missed or got wrong marked, got = what was typed
+ * with the wrong letters marked. For "A / B" the variant closest to what was typed is used.
+ */
+export function spellDiff(expected: string, typed: string): { want: Seg[]; got: Seg[]; right: string } {
+  const low = (s: string) => s.toLowerCase().replace(/[’`´]/g, "'");
+  const t = typed.trim();
+  const variants = [...new Set(accepted(expected).map((x) => x.trim()).filter(Boolean))];
+  const right = variants.reduce((best, v) => (editDistance(low(v), low(t)) < editDistance(low(best), low(t)) ? v : best), variants[0] ?? expected);
+  const a = [...low(right)], b = [...low(t)];
+  const L = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const okA = new Array<boolean>(a.length).fill(false), okB = new Array<boolean>(b.length).fill(false);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { okA[i] = okB[j] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+  }
+  // Spaces alone are not mistakes worth showing.
+  [...right].forEach((ch, i) => { if (ch === ' ') okA[i] = true; });
+  [...t].forEach((ch, j) => { if (ch === ' ') okB[j] = true; });
+  return { want: segs(right, okA), got: segs(t, okB), right };
+}
+
+const ARTICLES = ['le', 'la', 'les', "l'", 'un', 'une', 'des', 'du'];
+const article = (s: string) => {
+  const m = s.toLowerCase().replace(/[’`´]/g, "'").trim().match(/^(les|le|la|l'|une|un|des|du)(?=\s|[a-zà-ÿœ])/);
+  return m && (m[1] === "l'" || /\s/.test(s.trim()[m[1].length] ?? '')) ? m[1] : null;
+};
+
+/** A short explanation of a writing mistake: accents only, a wrong or missing article. */
+export function writingNote(expected: string, typed: string): string | undefined {
+  if (!typed.trim()) return undefined;
+  const r = checkWriting(expected, typed);
+  if (r === 'exact') return undefined;
+  if (r === 'accents') return 'Ошибка в акцентах';
+  const { right } = spellDiff(expected, typed);
+  const want = article(right), got = article(typed);
+  if (want && got && want !== got && ARTICLES.includes(got)) return `Артикль: «${want}», а не «${got}»`;
+  if (want && !got) return `Не хватает артикля «${want}»`;
+  return undefined;
+}

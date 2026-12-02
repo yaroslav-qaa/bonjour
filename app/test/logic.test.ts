@@ -181,3 +181,17 @@ test('examGrade', async () => {
   const { examGrade } = await import('../src/logic.ts');
   assert.deepEqual([examGrade(10, 10), examGrade(8, 10), examGrade(5, 10), examGrade(4, 10), examGrade(0, 0)], [5, 4, 3, 2, 2]);
 });
+
+test('spellDiff and writingNote show where the writing is wrong', async () => {
+  const { spellDiff, writingNote } = await import('../src/logic.ts');
+  const d = spellDiff('La cave', 'la kave');
+  assert.deepEqual(d.want, [{ t: 'La ', ok: true }, { t: 'c', ok: false }, { t: 'ave', ok: true }]);
+  assert.deepEqual(d.got, [{ t: 'la ', ok: true }, { t: 'k', ok: false }, { t: 'ave', ok: true }]);
+  assert.equal(spellDiff('La banque / La poste', 'la post').right, 'La poste');
+  assert.equal(writingNote('Le café', 'le cafe'), 'Ошибка в акцентах');
+  assert.equal(writingNote('La cave', 'le cave'), 'Артикль: «la», а не «le»');
+  assert.equal(writingNote('La cave', 'cave'), 'Не хватает артикля «la»');
+  assert.equal(writingNote("L'horaire", 'horaire'), "Не хватает артикля «l'»");
+  assert.equal(writingNote('La cave', 'la cave'), undefined);
+  assert.equal(writingNote('Bonjour', 'bonjur'), undefined);
+});

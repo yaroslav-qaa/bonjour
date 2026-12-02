@@ -2,6 +2,7 @@
 // Run: node scripts/audio-list.ts > /tmp/audio-list.json
 import { readFileSync } from 'node:fs';
 import { audioKey, speakable } from '../src/say.ts';
+import { spokenTexts } from '../src/tests.ts';
 
 type Set = { cards: { fr: string }[] };
 const sets: Set[] = [
@@ -10,7 +11,10 @@ const sets: Set[] = [
 ];
 const seen = new Map<string, string>();
 // Whole cards (study, dictionary) and their parts: the writing page splits "A / B" into two prompts.
-const texts = sets.flatMap((s) => s.cards).flatMap((c) => [c.fr, ...(/\s\/\s/.test(c.fr) ? c.fr.split(/\s+\/\s+/) : [])]);
+const texts = [
+  ...sets.flatMap((s) => s.cards).flatMap((c) => [c.fr, ...(/\s\/\s/.test(c.fr) ? c.fr.split(/\s+\/\s+/) : [])]),
+  ...spokenTexts(), // lesson tests
+];
 for (const fr of texts) {
   const key = audioKey(fr);
   const text = speakable(fr);

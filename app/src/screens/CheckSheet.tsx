@@ -6,6 +6,7 @@ import { checkWriting, LEARNED_AT, type Card, type WriteResult } from '../logic'
 import { sayFrench } from '../speech';
 import { shadow, useColors } from '../theme';
 import { Button } from '../ui';
+import { AnswerBox } from '../answerBox';
 
 /**
  * "Знаю" on a Russian card: the word counts only once it is written in French.
@@ -32,7 +33,6 @@ export function CheckSheet({ card, step, onDone, onClose }: { card: Card; step: 
   const giveUp = () => { setGaveUp(true); setResult('wrong'); sayFrench(card.fr); };
 
   const status = gaveUp ? 'Правильный ответ' : result === 'exact' ? 'Верно' : result === 'accents' ? 'Верно, проверьте акценты' : 'Неправильно';
-  const tone = ok ? c.ok : c.danger;
   // A word is learned after LEARNED_AT right answers in a row; a wrong one starts the count again.
   const after = ok ? Math.max(step, 0) + 1 : 0;
   const foot = !ok ? 'Счёт начнётся заново, слово вернётся в конце'
@@ -64,29 +64,7 @@ export function CheckSheet({ card, step, onDone, onClose }: { card: Card; step: 
             </View>
 
             {result ? (
-              <View style={[styles.answer, { borderColor: ok ? c.ok : c.line, backgroundColor: ok ? c.okBg : c.bg }]}>
-                <View style={styles.status}>
-                  <View style={[styles.badge, { backgroundColor: tone }]}>
-                    <Ionicons name={gaveUp ? 'eye-outline' : ok ? 'checkmark' : 'close'} size={18} color="#FFFFFF" />
-                  </View>
-                  <Text style={{ color: tone, fontSize: 15, fontWeight: '700', flex: 1 }}>{status}</Text>
-                </View>
-                <View style={styles.frRow}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[styles.fr, { color: c.ink }]}>{card.fr}</Text>
-                    {card.say ? <Text style={{ color: c.muted, fontSize: 15 }}>{card.say}</Text> : null}
-                  </View>
-                  <Pressable onPress={() => sayFrench(card.fr)} accessibilityLabel="Произнести" hitSlop={8} style={[styles.speak, { backgroundColor: c.surface }]}>
-                    <Ionicons name="volume-high" size={20} color={ok ? c.ok : c.ink} />
-                  </Pressable>
-                </View>
-                {!ok && text.trim() ? (
-                  <View style={[styles.yours, { borderTopColor: c.line }]}>
-                    <Text style={{ color: c.muted, fontSize: 14 }}>Ваш ответ</Text>
-                    <Text style={{ color: c.ink, fontSize: 15, textDecorationLine: 'line-through', flexShrink: 1 }} numberOfLines={2}>{text.trim()}</Text>
-                  </View>
-                ) : null}
-              </View>
+              <AnswerBox card={card} ok={ok} status={status} icon={gaveUp ? 'eye-outline' : ok ? 'checkmark' : 'close'} typed={gaveUp ? '' : text} />
             ) : (
               <TextInput
                 ref={input}

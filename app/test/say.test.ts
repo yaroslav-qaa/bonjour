@@ -26,6 +26,12 @@ test('every preset word has a recording', () => {
   assert.deepEqual(missing, []);
 });
 
+test('every text a lesson test reads has a recording', async () => {
+  const { spokenTexts } = await import('../src/tests.ts');
+  const have = new Set<string>(JSON.parse(readFileSync(new URL('../src/data/audio.json', import.meta.url), 'utf8')));
+  assert.deepEqual(spokenTexts().filter((t) => !have.has(audioKey(t))), []);
+});
+
 test('russianSpeakable leaves out notes in brackets', () => {
   assert.equal(russianSpeakable('Они (м.р. или смешанная группа)'), 'Они');
   assert.equal(russianSpeakable('Вежливый(-ая)'), 'Вежливый');

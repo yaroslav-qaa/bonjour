@@ -2,12 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ask } from '../dialog';
-import { checkWriting, examGrade, plural, saidRight, shuffle, type Card } from '../logic';
+import { checkWriting, examGrade, plural, saidRight, shuffle, spellDiff, writingNote, type Card } from '../logic';
 import { listenOnce, micSupported } from '../mic';
 import { sayFrench } from '../speech';
 import { useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Bar, Button } from '../ui';
+import { AnswerBox } from '../answerBox';
 
 type Answer = { card: Card; typed: string; heard: string[] | null; writeOk: boolean; sayOk: boolean | null };
 type MicState = 'idle' | 'starting' | 'listening' | 'done' | 'retry';
@@ -66,7 +67,8 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
     const ans = { card, typed, heard: gaveUp ? null : heard, writeOk, sayOk };
     setAnswers((a) => [...a, ans]);
     setShown(ans);
-    sayFrench(card.fr); // the right pronunciation, from the tap so browsers allow it
+    // A mistake: say the right word at once (from the tap, so browsers allow the sound).
+    if (!writeOk || sayOk === false) sayFrench(card.fr);
   };
   /** From the marks of one word to the next word (or the results). */
   const goOn = () => {
@@ -144,7 +146,9 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
             {!a.writeOk ? (
               <View style={[styles.wrong, { backgroundColor: c.dangerBg }]}>
                 <Ionicons name="create-outline" size={17} color={c.danger} />
-                <Text style={{ color: c.danger, fontSize: 15, flex: 1 }}>Вы написали: {a.typed ? <Text style={{ textDecorationLine: 'line-through' }}>{a.typed}</Text> : 'нет ответа'}</Text>
+                <Text style={{ color: c.ink, fontSize: 15, flex: 1 }}>Вы написали: {a.typed
+                  ? spellDiff(a.card.fr, a.typed).got.map((g, n) => <Text key={n} style={g.ok ? null : { color: c.danger, fontWeight: '800', textDecorationLine: 'underline' }}>{g.t}</Text>)
+                  : 'нет ответа'}{writingNote(a.card.fr, a.typed) ? '\n' + writingNote(a.card.fr, a.typed) : ''}</Text>
               </View>
             ) : null}
           </View>
@@ -251,40 +255,31 @@ function Feedback({ a, onNext, last }: { a: Answer; onNext: () => void; last: bo
   const c = useColors();
   const ok = a.writeOk && a.sayOk !== false;
   const accents = a.writeOk && checkWriting(a.card.fr, a.typed) === 'accents';
-  const line = (icon: 'mic-outline' | 'create-outline', label: string, good: boolean | null, detail: string, strike = false) => (
+  const line = (icon: 'mic-outline' | 'create-outline', label: string, good: boolean | null, detail: string) => (
     <View style={styles.fbRow}>
       <Mark icon={icon} ok={good} label={label} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={{ color: c.ink, fontSize: 15, fontWeight: '700' }}>{label}</Text>
-        <Text style={{ color: good === null ? c.muted : good ? c.ok : c.danger, fontSize: 15, textDecorationLine: strike ? 'line-through' : 'none' }} numberOfLines={2}>{detail}</Text>
+        <Text style={{ color: good === null ? c.muted : good ? c.ok : c.danger, fontSize: 15 }} numberOfLines={2}>{detail}</Text>
       </View>
     </View>
   );
   return (
     <View style={{ gap: 14 }} accessibilityLiveRegion="polite">
-      <View style={[styles.fb, { backgroundColor: ok ? c.okBg : c.dangerBg, borderColor: ok ? c.ok : c.danger }]}>
-        <View style={styles.fbHead}>
-          <View style={[styles.mark, { backgroundColor: ok ? c.ok : c.danger }]}>
-            <Ionicons name={ok ? 'checkmark' : 'close'} size={18} color="#FFFFFF" />
-          </View>
-          <Text style={{ color: ok ? c.ok : c.danger, fontSize: 17, fontWeight: '800' }}>{ok ? 'Верно' : 'Есть ошибка'}</Text>
-        </View>
-        <View style={styles.frRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: c.ink, fontSize: 24, fontWeight: '800' }}>{a.card.fr}</Text>
-            {a.card.say ? <Text style={{ color: c.muted, fontSize: 15 }}>{a.card.say}</Text> : null}
-          </View>
-          <Pressable onPress={() => sayFrench(a.card.fr)} hitSlop={8} accessibilityLabel={'Послушать ' + a.card.fr} style={[styles.speak, { backgroundColor: c.surface }]}>
-            <Ionicons name="volume-high" size={20} color={ok ? c.ok : c.ink} />
-          </Pressable>
-        </View>
-      </View>
+      <AnswerBox card={a.card} ok={ok} status={ok ? 'Верно' : 'Есть ошибка'} icon={ok ? 'checkmark' : 'close'} typed={a.typed} />
       <View style={[styles.list, { backgroundColor: c.surface, borderColor: c.line, paddingVertical: 6 }]}>
         {line('mic-outline', 'Произношение', a.sayOk,
           a.sayOk === null ? 'Не проверялось' : a.sayOk ? 'Верно' : a.heard?.length ? `Услышано: «${a.heard[0]}»` : 'Нет ответа')}
+        {a.sayOk === false ? (
+          <Pressable onPress={() => sayFrench(a.card.fr)} accessibilityRole="button"
+            style={({ pressed }) => [styles.hear, { backgroundColor: c.okBg, opacity: pressed ? 0.7 : 1 }]}>
+            <Ionicons name="volume-high" size={18} color={c.ok} />
+            <Text style={{ color: c.ok, fontSize: 15, fontWeight: '700', flex: 1 }}>Правильное произношение: {a.card.say || a.card.fr}</Text>
+          </Pressable>
+        ) : null}
         <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line }} />
         {line('create-outline', 'Написание', a.writeOk,
-          a.writeOk ? (accents ? 'Верно, проверьте акценты' : 'Верно') : a.typed ? a.typed : 'Нет ответа', !a.writeOk && !!a.typed)}
+          a.writeOk ? (accents ? 'Верно, проверьте акценты' : 'Верно') : a.typed ? 'Ошибка: правильный вариант выше' : 'Нет ответа')}
       </View>
       <Button title={last ? 'Итоги' : 'Следующее слово'} icon="arrow-forward" onPress={onNext} />
     </View>
@@ -326,6 +321,7 @@ const styles = StyleSheet.create({
   section: { fontSize: 18, fontWeight: '800', marginTop: 6 },
   mistake: { borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 10 },
   wrong: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
+  hear: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 8 },
   fb: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
   fbHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fbRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
