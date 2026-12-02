@@ -194,9 +194,9 @@ export function playClips(clips: Clip[], opts: { pauseAfter: (i: number) => numb
 }
 
 /**
- * Before the microphone is used (exam): stop any sound and let the page record.
- * On iPhone a page whose audio session is "playback" gets silence from the microphone,
- * so speech recognition hears nothing.
+ * Before the microphone is used (exam): stop any sound and give the audio back to Safari.
+ * "playback" (set for words) gives the microphone silence, and "play-and-record" makes later
+ * recognitions deaf on newer iPhones, so the page goes back to "auto".
  */
 export function prepareToRecord() {
   if (!web) return;
@@ -207,12 +207,29 @@ export function prepareToRecord() {
     try { player.load(); } catch { /* nothing loaded */ }
   }
   if (web.speaking || web.pending) web.cancel();
-  setSession('play-and-record');
+  setSession('auto');
 }
 
-/** After the microphone: hand the audio back, so the next word plays normally. */
-export function doneRecording() {
-  if (web) setSession('auto');
+/**
+ * Says a short phrase with the device voice and calls onEnd when it has finished (or after a time limit).
+ * Safari on iPhone hears nothing in a second recognition unless the device voice spoke just before it.
+ */
+export function speakCue(text: string, onEnd: () => void) {
+  if (!web) { onEnd(); return; }
+  let ended = false;
+  const end = () => { if (ended) return; ended = true; clearTimeout(limit); onEnd(); };
+  const limit = setTimeout(end, 1500 + text.length * 120);
+  try {
+    if (!ruVoice) pickVoice();
+    const Utterance = (window as unknown as { SpeechSynthesisUtterance: new (t: string) => Record<string, unknown> }).SpeechSynthesisUtterance;
+    const u = new Utterance(text);
+    u.lang = ruVoice?.lang ?? 'ru-RU';
+    try { if (ruVoice) u.voice = ruVoice; } catch { /* keep just the language */ }
+    u.rate = 1.05;
+    u.onend = u.onerror = end;
+    web.resume?.();
+    web.speak(u);
+  } catch { end(); }
 }
 
 function setSession(type: string) {

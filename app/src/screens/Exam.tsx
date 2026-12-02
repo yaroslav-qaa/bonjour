@@ -12,7 +12,7 @@ import { AnswerBox } from '../answerBox';
 
 type Answer = { card: Card; typed: string; heard: string[] | null; writeOk: boolean; sayOk: boolean | null };
 type MicState = 'idle' | 'starting' | 'listening' | 'done' | 'retry';
-type MicOff = '' | 'unsupported' | 'denied' | 'service' | 'skipped';
+type MicOff = '' | 'unsupported' | 'denied' | 'service';
 
 /**
  * Exam on an own set: every word shown in Russian, the student says it in French and writes it.
@@ -32,7 +32,7 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
   const [off, setOff] = useState<MicOff>(micSupported() ? '' : 'unsupported'); // why pronunciation isn't checked
   const micOff = !!off;
   const [problem, setProblem] = useState(''); // last recognizer error, shown with "Попробуйте ещё раз"
-  const [fails, setFails] = useState(0); // failed tries on this word
+  const [trail, setTrail] = useState(''); // what the recognizer reported, for when it keeps failing
   const stopRef = useRef<(() => void) | undefined>(undefined);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const saved = useRef(false);
@@ -51,9 +51,9 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
       stopRef.current = undefined;
       if (r.ok) { setHeard(r.alts); setMic('done'); setProblem(''); input.current?.focus(); return; }
       if (r.error === 'denied' || r.error === 'service') { setOff(r.error); setMic('idle'); return; }
-      // Nothing heard is not an attempt: try again, or go on without the pronunciation.
-      setProblem(r.error === 'nothing' ? 'Ничего не услышали' : 'Не получилось распознать' + (r.code ? ` (${r.code})` : ''));
-      setFails((n) => n + 1);
+      // Nothing heard is not an attempt: try again.
+      setProblem(r.error === 'nothing' ? 'Ничего не услышали' : 'Не получилось распознать');
+      setTrail([r.code, r.trail].filter(Boolean).join(' · '));
       setMic('retry');
     });
   };
@@ -78,7 +78,7 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
     setHeard(null);
     setMic('idle');
     setProblem('');
-    setFails(0);
+    setTrail('');
   };
   const canNext = !!text.trim() && (micOff || mic === 'done');
 
@@ -179,7 +179,6 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
   const micHint = off === 'denied' ? 'Нет доступа к микрофону. Разрешите его в настройках браузера. Произношение не проверяется'
     : off === 'service' ? 'Распознавание речи выключено. На iPhone включите «Диктовку»: Настройки > Основные > Клавиатура. Произношение не проверяется'
     : off === 'unsupported' ? 'Этот браузер не распознаёт речь. Произношение не проверяется'
-    : off === 'skipped' ? 'Произношение не проверяется'
     : mic === 'starting' ? 'Подождите…'
     : mic === 'listening' ? 'Говорите'
     : mic === 'done' ? 'Записано'
@@ -215,9 +214,7 @@ export function Exam({ setId, title, cards, onClose }: { setId: string; title: s
           </Pressable>
           <Text style={{ color: mic === 'retry' ? c.danger : mic === 'listening' ? c.accent : c.muted, fontSize: 15, flex: 1, fontWeight: mic === 'listening' ? '700' : '400' }}>{micHint}</Text>
         </View>
-        {mic === 'retry' && fails >= 2 ? (
-          <Button title="Продолжить без произношения" kind="text" icon="mic-off-outline" onPress={() => { setOff('skipped'); setMic('idle'); }} style={{ alignSelf: 'flex-start' }} />
-        ) : null}
+        {mic === 'retry' && trail ? <Text style={{ color: c.muted, fontSize: 12 }} selectable>Код: {trail}</Text> : null}
       </View>
 
       <View style={styles.step}>
