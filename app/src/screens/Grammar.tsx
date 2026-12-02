@@ -94,10 +94,14 @@ export function GrammarScreen({ active }: { active: boolean }) {
 function TopicArt({ topic }: { topic: Topic }) {
   const c = useColors();
   const art = GRAMMAR_ART[topic.id];
+  // Explicit pixel sizes: older iPhone Safari ignores aspect-ratio and
+  // percentage heights inside it, which left the picture blank or cropped.
+  const [w, setW] = useState(0);
   if (art) {
+    const h = Math.round(w / 2);
     return (
-      <View style={[styles.artImage, { backgroundColor: c.soft }]}>
-        <Image source={art} style={styles.artFill} resizeMode="cover" accessibilityLabel={topic.title} />
+      <View style={[styles.artImage, { backgroundColor: c.soft, height: h || undefined, minHeight: h ? undefined : 160 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+        {w > 0 && <Image source={art} style={{ width: w, height: h }} resizeMode="contain" accessibilityLabel={topic.title} />}
       </View>
     );
   }
@@ -342,8 +346,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   rowTitle: { fontSize: 16, fontWeight: '600' },
   art: { height: 150, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 4 },
-  artFill: { width: '100%', height: '100%' },
-  artImage: { width: '100%', aspectRatio: 2, borderRadius: 24, overflow: 'hidden', marginTop: 4 },
+  artImage: { width: '100%', borderRadius: 24, overflow: 'hidden', marginTop: 4 },
   artIcon: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
   artWord: { borderRadius: 999, paddingHorizontal: 18, paddingVertical: 8, maxWidth: '86%' },
   p: { fontSize: 16, lineHeight: 23 },
