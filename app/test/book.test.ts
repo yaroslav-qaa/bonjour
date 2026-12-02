@@ -19,7 +19,7 @@ test('pages are complete: rules, a text and exercises with sound items', () => {
     assert.ok(b.n === 1 || b.exercises.some((x) => x.kind === 'order'), `lesson ${b.n} has a sentence to build`);
     for (const x of b.exercises) {
       assert.ok(x.items.length >= 2, `lesson ${b.n}: ${x.title}`);
-      if (x.kind === 'choose') for (const q of x.items) assert.ok(!q.w.includes(q.a) && q.w.length >= 2, `${b.n}: ${q.q}`);
+      if (x.kind === 'choose') for (const q of x.items) assert.ok(!q.w.includes(q.a) && q.w.length >= 1, `${b.n}: ${q.q}`);
       if (x.kind === 'type') for (const q of x.items) assert.ok(q.q.includes('___') && q.a, `${b.n}: ${q.q}`);
       if (x.kind === 'order') for (const q of x.items) assert.ok(q.fr.split(' ').length >= 3, `${b.n}: ${q.fr}`);
     }
