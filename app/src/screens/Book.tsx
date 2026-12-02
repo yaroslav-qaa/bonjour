@@ -7,6 +7,8 @@ import { passed, type Scores, type TestDef } from '../tests';
 import { useColors } from '../theme';
 import { BackLink, Button, Card, Header, SectionTitle, Segmented } from '../ui';
 import { TestsScreen, loadScores } from './Tests';
+import { FullText, UnlockCard } from './FullText';
+import { hasFullText, useFullText } from '../bookFull';
 
 type Part = 'rules' | 'words' | 'practice' | 'test';
 type View_ = { kind: 'list' } | { kind: 'page'; n: number; part: Part } | { kind: 'test'; test: TestDef; back: View_ };
@@ -96,6 +98,7 @@ function LessonPage({ page, part, setPart, score, onBack, onTest, onNext }: {
   const { lesson, book } = page;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const go = (p: Part) => { setPart(p); scroll.current?.scrollTo({ y: 0, animated: false }); };
+  const full = useFullText(lesson.n);
   return (
     <ScrollView ref={scroll} contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
       <BackLink label="Учебник" onPress={onBack} />
@@ -109,8 +112,16 @@ function LessonPage({ page, part, setPart, score, onBack, onTest, onNext }: {
         options={[{ value: 'rules', label: 'Урок' }, { value: 'words', label: 'Слова' }, { value: 'practice', label: 'Практика' }, { value: 'test', label: 'Тест' }]}
       />
 
-      {part === 'rules' ? (
+      {part === 'rules' && full.blocks ? (
         <>
+          <FullText blocks={full.blocks} />
+          <Button title="Практика" icon="arrow-forward" onPress={() => go('practice')} />
+        </>
+      ) : null}
+
+      {part === 'rules' && !full.blocks ? (
+        <>
+          {full.ready && !full.unlocked && hasFullText(lesson.n) ? <UnlockCard /> : null}
           {book.sound ? (
             <Card style={styles.gap}>
               <Text style={[styles.label, { color: c.muted }]}>Фонетика</Text>
