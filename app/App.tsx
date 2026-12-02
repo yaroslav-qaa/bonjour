@@ -10,21 +10,21 @@ import { ImportScreen } from './src/screens/Import';
 import { ProgressScreen } from './src/screens/Progress';
 import { SetsScreen } from './src/screens/Sets';
 import { StudyScreen, type Review } from './src/screens/Study';
-import { TestsScreen } from './src/screens/Tests';
+import { BookScreen } from './src/screens/Book';
 import { WelcomeScreen } from './src/screens/Welcome';
 import { BillingProvider, billingConfigured, useBilling } from './src/billing';
 import { PaywallScreen } from './src/screens/Paywall';
 import { StoreProvider, useStore } from './src/store';
 import { shadow, useColors } from './src/theme';
 
-type Tab = 'study' | 'sets' | 'tests';
+type Tab = 'study' | 'sets' | 'book';
 // Progress opens from the day's progress on the cards screen; it has no tab of its own.
 type Screen = Tab | 'progress' | 'import' | 'account';
 
-const TABS: { id: Tab; label: string; icon: 'layers' | 'albums' | 'school' }[] = [
+const TABS: { id: Tab; label: string; icon: 'layers' | 'albums' | 'library' }[] = [
   { id: 'study', label: 'Учить', icon: 'layers' },
   { id: 'sets', label: 'Наборы', icon: 'albums' },
-  { id: 'tests', label: 'Тесты', icon: 'school' },
+  { id: 'book', label: 'Учебник', icon: 'library' },
 ];
 
 export default function App() {
@@ -114,9 +114,9 @@ function Main() {
         <SetsScreen onImport={() => setScreen('import')} onReview={(r) => { setReview(r); setScreen('study'); }} />
       ) : null}
       {screen === 'import' ? <ImportScreen onBack={() => setScreen('sets')} onSaved={() => setScreen('sets')} /> : null}
-      {/* Tests stay mounted so a test in progress survives switching tabs. */}
-      <View style={[styles.main, screen !== 'tests' && styles.hidden]}>
-        <TestsScreen active={screen === 'tests'} />
+      {/* The textbook stays mounted so an open lesson or test survives switching tabs. */}
+      <View style={[styles.main, screen !== 'book' && styles.hidden]}>
+        <BookScreen active={screen === 'book'} />
       </View>
     </>
   );

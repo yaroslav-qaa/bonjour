@@ -13,17 +13,34 @@ const KIND_LABEL: Record<Item['kind'], string> = { fr: 'Перевод', ru: 'П
 
 type Run = { test: TestDef; items: Item[]; i: number; picked: string | null; answers: { item: Item; picked: string }[] };
 
-export function TestsScreen({ active }: { active: boolean }) {
+/** Best results of the lesson tests, kept on this device. */
+export async function loadScores(): Promise<Scores> {
+  try {
+    const raw = await AsyncStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as Scores) : {};
+  } catch {
+    return {};
+  }
+}
+
+const newRun = (test: TestDef): Run => ({ test, items: buildTest(test), i: 0, picked: null, answers: [] });
+
+/**
+ * The list of tests and a test run. Opened from a lesson of the textbook, it starts straight with that
+ * lesson's test (initial) and goes back to the lesson with onExit.
+ */
+export function TestsScreen({ active, initial, onExit, backLabel = 'Тесты' }: {
+  active: boolean; initial?: TestDef; onExit?: () => void; backLabel?: string;
+}) {
   const c = useColors();
   const [scores, setScores] = useState<Scores>({});
-  const [run, setRun] = useState<Run | null>(null);
+  const [run, setRun] = useState<Run | null>(() => (initial ? newRun(initial) : null));
 
-  useEffect(() => {
-    AsyncStorage.getItem(KEY).then((raw) => { if (raw) setScores(JSON.parse(raw) as Scores); }).catch(() => {});
-  }, []);
+  useEffect(() => { loadScores().then(setScores); }, []);
   const save = (next: Scores) => { setScores(next); AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {}); };
 
-  const start = (test: TestDef) => setRun({ test, items: buildTest(test), i: 0, picked: null, answers: [] });
+  const start = (test: TestDef) => setRun(newRun(test));
+  const exit = onExit ?? (() => setRun(null));
   const done = run && run.i >= run.items.length;
 
   const pick = (opt: string) => {
@@ -64,7 +81,7 @@ export function TestsScreen({ active }: { active: boolean }) {
     const after = ALL_TESTS[idx + 1];
     return (
       <ScrollView contentContainerStyle={styles.wrap}>
-        <BackLink label="Тесты" onPress={() => setRun(null)} />
+        <BackLink label={backLabel} onPress={exit} />
         <Card style={styles.result}>
           <IconTile icon={ok ? 'trophy' : 'refresh'} size={60} tone={ok ? 'ok' : 'accent'} />
           <Text style={[styles.big, { color: c.ink }]}>{right}<Text style={{ color: c.muted, fontSize: 28 }}> / {total}</Text></Text>
@@ -73,7 +90,8 @@ export function TestsScreen({ active }: { active: boolean }) {
         </Card>
         <View style={styles.buttons}>
           <Button title="Ещё раз" kind="ghost" icon="refresh" onPress={() => start(run.test)} style={{ flex: 1 }} />
-          {after ? <Button title="Дальше" icon="arrow-forward" onPress={() => start(after)} style={{ flex: 1 }} /> : null}
+          {onExit ? <Button title="Готово" icon="checkmark" onPress={onExit} style={{ flex: 1 }} />
+            : after ? <Button title="Дальше" icon="arrow-forward" onPress={() => start(after)} style={{ flex: 1 }} /> : null}
         </View>
         {wrong.length ? <SectionTitle>Ошибки</SectionTitle> : null}
         {wrong.map(({ item, picked }, k) => (
@@ -108,7 +126,7 @@ export function TestsScreen({ active }: { active: boolean }) {
     return (
       <ScrollView contentContainerStyle={styles.wrap}>
         <View style={styles.top}>
-          <BackLink label="Тесты" onPress={() => setRun(null)} />
+          <BackLink label={backLabel} onPress={exit} />
           <Text style={{ color: c.muted, fontSize: 15, fontWeight: '700' }}>{run.i + 1} / {run.items.length}</Text>
         </View>
         <Bar value={run.i / run.items.length} />

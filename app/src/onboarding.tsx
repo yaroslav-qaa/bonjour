@@ -45,10 +45,11 @@ export const TIPS: Record<string, Tip> = {
     ],
     button: 'Понятно',
   },
-  tests: {
-    title: 'Тесты',
+  book: {
+    title: 'Учебник',
     points: [
-      { icon: 'school-outline', text: 'Тест к каждому уроку учебника' },
+      { icon: 'library-outline', text: 'Правила, текст и упражнения каждого урока' },
+      { icon: 'school-outline', text: 'Тест в конце урока' },
       { icon: 'trophy-outline', text: '80% верных, и урок пройден' },
     ],
     button: 'Понятно',
