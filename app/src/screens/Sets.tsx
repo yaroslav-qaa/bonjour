@@ -1,18 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ask } from '../dialog';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { examGrade, LEARNED_AT, step, type CardSet, type StudyCard } from '../logic';
 import { useState } from 'react';
 import { HARD_SET, useStore } from '../store';
 import { shadow, useColors } from '../theme';
 import { BackLink, Card, Header, IconTile, Row, SectionTitle, Toggle } from '../ui';
-import type { Review } from './Study';
 import { Exam } from './Exam';
 import { SetEditor } from './SetEditor';
 import { ListenBar, ListenButton, useListen } from '../listen';
 
-export function SetsScreen({ onImport, onReview }: { onImport: () => void; onReview: (r: Review) => void }) {
-  const { state, sets, allCards, setEnabled, setHard, setHardOn, resetProgress, resetTips } = useStore();
+export function SetsScreen({ onImport }: { onImport: () => void }) {
+  const { state, sets, setEnabled, setHard, setHardOn } = useStore();
   const c = useColors();
   const [editing, setEditing] = useState<string | null>(null);
   const [hardOpen, setHardOpen] = useState(false);
@@ -26,14 +24,11 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
   const off = new Set(state.disabled);
   const learned = (x: { fr: string; ru: string }) => step(state.progress, x) >= LEARNED_AT;
 
-  const learnedCards: StudyCard[] = allCards.filter(learned);
 
   // Only the student's own sets, made from their photos and files, plus the hard words.
   const own = sets.filter((s) => s.custom);
   const hardSet = sets.find((s) => s.id === HARD_SET);
 
-  const confirmReset = () =>
-    ask('Сбросить прогресс?', 'Все слова снова станут новыми. История дней и серия сохранятся.', 'Сбросить', resetProgress);
 
   const row = (s: CardSet, i: number) => {
     const hard = s.id === HARD_SET;
@@ -133,15 +128,6 @@ export function SetsScreen({ onImport, onReview }: { onImport: () => void; onRev
         </Card>
       )}
 
-      <SectionTitle>Ещё</SectionTitle>
-      <Card style={styles.list}>
-        {learnedCards.length ? (
-          <Row first icon="refresh" title={`Повторить выученные · ${learnedCards.length}`}
-            onPress={() => onReview({ cards: learnedCards, label: 'Повторение' })} chevron />
-        ) : null}
-        <Row first={!learnedCards.length} icon="bulb-outline" title="Подсказки" onPress={resetTips} chevron />
-        <Row icon="refresh-circle-outline" title="Сбросить прогресс" onPress={confirmReset} danger />
-      </Card>
     </ScrollView>
   );
 }

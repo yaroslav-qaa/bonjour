@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reschedule } from './src/notify';
-import { TIPS, TipOverlay } from './src/onboarding';
 import { AccountScreen } from './src/screens/Account';
 import { GrammarScreen } from './src/screens/Grammar';
 import { ImportScreen } from './src/screens/Import';
@@ -61,7 +60,7 @@ function Main() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const wide = width >= 900; // computer or tablet in landscape: side menu instead of the bottom bar
-  const { ready, state, markSeen } = useStore();
+  const { ready, state } = useStore();
   const billing = useBilling();
   const trialEnd = billing.access.trial && billing.access.willRenew ? billing.access.until : null;
   const [screen, setScreen] = useState<Screen>('study');
@@ -113,7 +112,7 @@ function Main() {
       {screen === 'progress' ? <ProgressScreen onAccount={() => setScreen('account')} onBack={() => setScreen('study')} /> : null}
       {screen === 'account' ? <AccountScreen onBack={() => setScreen('progress')} /> : null}
       {screen === 'sets' ? (
-        <SetsScreen onImport={() => setScreen('import')} onReview={(r) => { setReview(r); setScreen('study'); }} />
+        <SetsScreen onImport={() => setScreen('import')} />
       ) : null}
       {screen === 'import' ? <ImportScreen onBack={() => setScreen('sets')} onSaved={() => setScreen('sets')} /> : null}
       {/* The textbook stays mounted so an open lesson or test survives switching tabs. */}
@@ -126,7 +125,6 @@ function Main() {
       </View>
     </>
   );
-  const tips = ready && TIPS[screen] && !state.seen.includes(screen) ? <TipOverlay key={screen} id={screen} onDone={() => markSeen(screen)} /> : null;
 
   if (wide) {
     return (
@@ -152,13 +150,9 @@ function Main() {
               </Pressable>
             );
           })}
-          {screen === 'study' ? (
-            <Text style={[styles.keys, { color: c.muted }]}>→ знаю   ← не знаю   пробел</Text>
-          ) : null}
         </View>
         <View style={styles.main}>
           <View style={[styles.main, styles.column]}>{screens}</View>
-          {tips}
         </View>
       </View>
     );
@@ -185,7 +179,6 @@ function Main() {
           })}
         </View>
       </View>
-      {tips}
     </View>
   );
 }
@@ -204,7 +197,6 @@ const styles = StyleSheet.create({
   brandText: { fontSize: 22, fontWeight: '800', letterSpacing: -0.4 },
   sideBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 46, borderRadius: 12, paddingHorizontal: 12 },
   sideLabel: { fontSize: 16 },
-  keys: { fontSize: 12, lineHeight: 17, marginTop: 'auto', paddingHorizontal: 10 },
   navWrap: { paddingHorizontal: 14, paddingTop: 6 },
   nav: { flexDirection: 'row', alignItems: 'center', borderRadius: 30, borderWidth: StyleSheet.hairlineWidth, padding: 6, gap: 4 },
   navBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 46, borderRadius: 23, paddingHorizontal: 10 },
