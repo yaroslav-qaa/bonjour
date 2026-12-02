@@ -170,11 +170,22 @@ test('saidRight: speech recognition matches', async () => {
   assert.equal(saidRight('Bonjour', ['bon jour', 'bonjour à tous']), true);
   assert.equal(saidRight("L'horaire", ['lorraine']), false);
   assert.equal(saidRight('Je', ['jeu', 'je']), true);
-  assert.equal(saidRight('Je', ['jeu']), false);
+  assert.equal(saidRight('Je', ['jeu']), true); // sounds alike
+  assert.equal(saidRight('Le pain', ['le pin']), true); // homophones
+  assert.equal(saidRight('Vert', ['verre']), true);
+  assert.equal(saidRight('Le château', ['le chateau', 'chapeau']), true);
+  assert.equal(saidRight('Les enfants', ['les enfant']), true);
+  assert.equal(saidRight('Aller', ['allez']), true);
+  assert.equal(saidRight("L'eau", ['lo']), true);
+  assert.equal(saidRight('La fenêtre', ['la fenêtres']), true);
+  assert.equal(saidRight('Merci', ['bonjour']), false);
+  assert.equal(saidRight('La voiture', ['la maison']), false);
+  assert.equal(saidRight('Le chien', ['le chat']), false);
   assert.equal(saidRight('Le grenier', []), false);
   assert.equal(saidRight('Aujourd’hui', ["aujourd'hui"]), true);
   assert.equal(saidRight('Le restaurant', ['le restaurent']), true); // one slip in a long word
-  assert.equal(saidRight('La cave', ['la cage']), false); // a different word
+  assert.equal(saidRight('La cave', ['la cage']), true); // one sound off is forgiven
+  assert.equal(saidRight('La cave', ['la plage']), false);
 });
 
 test('examGrade', async () => {
