@@ -200,8 +200,22 @@ export function playClips(clips: Clip[], opts: { pauseAfter: (i: number) => numb
  */
 export function prepareToRecord() {
   if (!web) return;
-  player?.pause();
+  if (player) {
+    // Let go of the last word's audio completely, or iPhone keeps the audio route for playback.
+    player.pause();
+    player.removeAttribute('src');
+    try { player.load(); } catch { /* nothing loaded */ }
+  }
   if (web.speaking || web.pending) web.cancel();
+  setSession('play-and-record');
+}
+
+/** After the microphone: hand the audio back, so the next word plays normally. */
+export function doneRecording() {
+  if (web) setSession('auto');
+}
+
+function setSession(type: string) {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-  if (session) { try { session.type = 'play-and-record'; } catch { /* older Safari */ } }
+  if (session) { try { session.type = type; } catch { /* older Safari */ } }
 }
